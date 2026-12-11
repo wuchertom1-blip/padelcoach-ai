@@ -172,10 +172,10 @@ export function instagramPublicRoutes(deps: Deps) {
 
   const page = (title: string, inner: string) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><style>
-body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:grid;place-items:center;min-height:100vh;margin:0}
-.card{background:#1e293b;padding:28px;border-radius:16px;max-width:420px;width:90%}h1{font-size:22px;margin:0 0 12px}p{color:#94a3b8;line-height:1.5}
-input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:15px;margin-top:6px}
-button{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:14px;background:#22c55e;color:#052e16}
+body{font-family:system-ui,sans-serif;background:#0E0E0E;color:#FAFAFA;display:grid;place-items:center;min-height:100vh;margin:0}
+.card{background:#171717;padding:28px;border-radius:16px;max-width:420px;width:90%}h1{font-size:22px;margin:0 0 12px}p{color:#94a3b8;line-height:1.5}
+input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #334155;background:#0E0E0E;color:#FAFAFA;font-size:15px;margin-top:6px}
+button{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:14px;background:#FAFAFA;color:#0E0E0E}
 </style></head><body><div class="card">${inner}</div></body></html>`;
 
   r.get("/public/court/:token", async (c) => {

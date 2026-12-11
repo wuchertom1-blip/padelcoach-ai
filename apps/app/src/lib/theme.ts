@@ -1,55 +1,70 @@
 import { useColorScheme } from "react-native";
 
 /**
- * Design tokens. Big touch targets (min 48 px), high contrast, dark mode first:
- * the app is used one-handed between two lessons, often outdoors.
+ * Design tokens: black and white, with a clay-orange accent (active menu item).
+ * Big touch targets (min 48 px), high contrast (every text pair ≥ 4.5:1), light and dark themes.
  */
 const palette = {
   dark: {
-    bg: "#0b1220",
-    surface: "#131c2e",
-    surfaceAlt: "#1b2740",
-    border: "#26324a",
-    text: "#f1f5f9",
-    textMuted: "#94a3b8",
-    primary: "#22c55e",
-    primaryText: "#052e16",
-    danger: "#f87171",
-    warning: "#fbbf24",
-    personal: "#64748b",
-    gridLine: "#1e293b",
+    bg: "#0E0E0E",
+    surface: "#171717",
+    surfaceAlt: "#222222",
+    border: "#2E2E2E",
+    text: "#FAFAFA",
+    textMuted: "#A3A3A3",
+    primary: "#FAFAFA",
+    primaryText: "#0E0E0E",
+    danger: "#F08A80",
+    warning: "#E8B04B",
+    personal: "#6B6B6B",
+    gridLine: "#1F1F1F",
+    /** Navigation (sidebar, tab bar). */
+    nav: "#000000",
+    navText: "#FAFAFA",
+    navMuted: "#9A9A9A",
+    navActive: "#E8956C",
+    /** Text on a colored agenda block. */
+    onBlock: "#141414",
   },
   light: {
-    bg: "#f8fafc",
-    surface: "#ffffff",
-    surfaceAlt: "#f1f5f9",
-    border: "#e2e8f0",
-    text: "#0f172a",
-    textMuted: "#64748b",
-    primary: "#16a34a",
-    primaryText: "#ffffff",
-    danger: "#dc2626",
-    warning: "#d97706",
-    personal: "#94a3b8",
-    gridLine: "#e2e8f0",
+    bg: "#F4F4F3",
+    surface: "#FFFFFF",
+    surfaceAlt: "#EDEDEC",
+    border: "#DEDEDC",
+    text: "#111111",
+    textMuted: "#5E5E5E",
+    primary: "#111111",
+    primaryText: "#FFFFFF",
+    danger: "#A61B1B",
+    warning: "#8A5A00",
+    personal: "#A3A3A3",
+    gridLine: "#E7E7E5",
+    nav: "#111111",
+    navText: "#FFFFFF",
+    navMuted: "#A3A3A3",
+    navActive: "#E8956C",
+    onBlock: "#141414",
   },
 };
 
 export type Colors = typeof palette.dark;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
+export const radius = { sm: 6, md: 10, lg: 12, pill: 999 };
+/** Serif for titles (Fraunces, loaded in the root layout); body text keeps the system font. */
+export const headingFont = "Fraunces_600SemiBold";
 export const font = { sm: 13, md: 15, lg: 17, xl: 22, xxl: 28 };
 export const touch = 48;
 
-export const CENTER_COLORS = ["#22c55e", "#3b82f6", "#f59e0b", "#a855f7", "#ef4444", "#14b8a6", "#ec4899", "#84cc16"];
+/** Club colors: earthy tones, all readable with dark text (onBlock). */
+export const CENTER_COLORS = ["#D9774B", "#6F8FB8", "#D4A246", "#A87AA8", "#4FA3A0", "#D08A80", "#C9B48A", "#4E9A6B"];
 
 export function useColors(): Colors {
   const scheme = useColorScheme();
   return scheme === "light" ? palette.light : palette.dark;
 }
 
-/** Hex color with alpha, e.g. withAlpha("#22c55e", 0.2). */
+/** Hex color with alpha, e.g. withAlpha("#D9774B", 0.2). */
 export function withAlpha(hex: string, alpha: number): string {
   const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
     .toString(16)

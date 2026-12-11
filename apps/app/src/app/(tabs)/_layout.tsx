@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { ChatPanel } from "../../components/chat/ChatPanel";
-import { radius, touch, useColors } from "../../lib/theme";
+import { headingFont, radius, touch, useColors } from "../../lib/theme";
 
 /** Phone: 3 tabs + menu at the bottom. Wide screens (PC, tablet): the same sections in a sidebar. */
 export default function TabsLayout() {
@@ -27,11 +27,14 @@ export default function TabsLayout() {
         tabBarPosition: wide ? "left" : "bottom",
         tabBarVariant: wide ? "material" : "uikit",
         tabBarLabelPosition: wide ? "beside-icon" : "below-icon",
-        tabBarActiveTintColor: c.primary,
-        tabBarInactiveTintColor: c.textMuted,
-        tabBarStyle: { backgroundColor: c.surface, borderColor: c.border, ...(wide ? { width: 220, paddingTop: 16 } : { height: 64, paddingBottom: 8 }) },
+        tabBarActiveTintColor: c.navActive,
+        tabBarInactiveTintColor: c.navMuted,
+        tabBarActiveBackgroundColor: wide ? "rgba(255,255,255,0.06)" : undefined,
+        tabBarLabelStyle: { fontWeight: "600" },
+        tabBarStyle: { backgroundColor: c.nav, borderColor: c.nav, ...(wide ? { width: 220, paddingTop: 16 } : { height: 64, paddingBottom: 8 }) },
         headerStyle: { backgroundColor: c.surface },
         headerTintColor: c.text,
+        headerTitleStyle: { fontFamily: headingFont },
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
@@ -72,7 +75,7 @@ export default function TabsLayout() {
             elevation: 6,
           }}
         >
-          <Ionicons name="sparkles" size={24} color={c.primaryText} />
+          <Ionicons name="tennisball" size={24} color={c.primaryText} />
         </Pressable>
       ) : null}
     </View>

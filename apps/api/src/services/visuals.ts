@@ -49,7 +49,7 @@ function onColor(hex: string): string {
   if (!m) return "#ffffff";
   const n = Number.parseInt(m[1]!, 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#0b1220" : "#ffffff";
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#1E1A14" : "#ffffff";
 }
 
 export function groupSlots(slots: VisualInput["slots"], zone: string, maxDays: number) {
@@ -77,7 +77,7 @@ export async function renderSlotsVisual(input: VisualInput): Promise<Buffer> {
   const days = groupSlots(input.slots, input.zone, maxDays);
   const big = input.format === "story";
   const pad = 72;
-  const tree = h("div", { width, height, display: "flex", backgroundColor: "#0b1220", color: "#f1f5f9", fontFamily: "Inter" }, [
+  const tree = h("div", { width, height, display: "flex", backgroundColor: "#111111", color: "#FAFAFA", fontFamily: "Inter" }, [
     h("div", { display: "flex", flexDirection: "column", width: width - 2 * pad, height: height - 2 * pad, margin: pad }, [
       h("div", { display: "flex", flexDirection: "column", backgroundColor: input.color, color: fg, borderRadius: 40, padding: "48px 56px", marginBottom: 48 }, [
         h("div", { fontSize: 34, fontWeight: 700, opacity: 0.85 }, input.coachName),
@@ -92,15 +92,15 @@ export async function renderSlotsVisual(input: VisualInput): Promise<Buffer> {
                 h("div", { fontSize: big ? 46 : 40, fontWeight: 800, color: input.color }, d.day),
                 ...d.centers.map((c) =>
                   h("div", { display: "flex", flexDirection: "row", alignItems: "baseline", gap: 18 }, [
-                    h("div", { fontSize: big ? 36 : 32, fontWeight: 700, color: "#cbd5e1" }, c.name),
+                    h("div", { fontSize: big ? 36 : 32, fontWeight: 700, color: "#D4D4D4" }, c.name),
                     h("div", { fontSize: big ? 40 : 34, fontWeight: 700 }, c.times.join("  ·  ")),
                   ]),
                 ),
               ]),
             )
-          : [h("div", { fontSize: 48, fontWeight: 700, color: "#cbd5e1" }, "Complet cette semaine, merci à tous !")],
+          : [h("div", { fontSize: 48, fontWeight: 700, color: "#D4D4D4" }, "Complet cette semaine, merci à tous !")],
       ),
-      h("div", { display: "flex", backgroundColor: "#131c2e", borderRadius: 32, padding: "36px 44px", fontSize: 36, fontWeight: 700 }, input.footer),
+      h("div", { display: "flex", backgroundColor: "#1E1E1E", borderRadius: 32, padding: "36px 44px", fontSize: 36, fontWeight: 700 }, input.footer),
     ]),
   ]);
   const svg = await satori(tree as never, { width, height, fonts: loadFonts() });

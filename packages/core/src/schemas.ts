@@ -16,7 +16,7 @@ export const centerInputSchema = z.object({
   name: z.string().min(1).max(120),
   address: z.string().max(300).default(""),
   courtCount: z.number().int().min(1).max(50).default(1),
-  color: hexColor.default("#22c55e"),
+  color: hexColor.default("#D9774B"),
   timezone: z.string().min(1).default("Europe/Paris"),
   bookingPlatform: bookingPlatformSchema.default("none"),
   contactEmail: z.string().email().nullable().default(null),

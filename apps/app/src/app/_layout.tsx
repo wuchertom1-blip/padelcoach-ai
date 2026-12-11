@@ -10,7 +10,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Loading } from "../components/ui";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { i18n } from "../lib/i18n";
-import { useColors } from "../lib/theme";
+import { Fraunces_600SemiBold } from "@expo-google-fonts/fraunces/600SemiBold";
+import { useFonts } from "expo-font";
+import { headingFont, useColors } from "../lib/theme";
 
 const DAY = 24 * 3_600_000;
 const queryClient = new QueryClient({
@@ -30,11 +32,14 @@ function RootNavigator() {
   const { t } = useTranslation();
   const c = useColors();
   const me = useQuery({ queryKey: ["me"], queryFn: api.me, enabled: ready && signedIn });
-  if (!ready || (signedIn && me.isLoading)) return <Loading />;
+  // Title font; if it fails to load, titles fall back to the system font.
+  const [fontsLoaded, fontError] = useFonts({ [headingFont]: Fraunces_600SemiBold });
+  if (!ready || (signedIn && me.isLoading) || (!fontsLoaded && !fontError)) return <Loading />;
   const hasCoach = Boolean(me.data?.coaches.length);
   const screenOptions = {
     headerStyle: { backgroundColor: c.surface },
     headerTintColor: c.text,
+    headerTitleStyle: { fontFamily: headingFont },
     contentStyle: { backgroundColor: c.bg },
   };
   return (
@@ -81,6 +86,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const scheme = useColorScheme();
+  const colors = useColors();
+  const base = scheme === "light" ? DefaultTheme : DarkTheme;
+  const navTheme = {
+    ...base,
+    colors: { ...base.colors, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, primary: colors.primary },
+  };
   return (
     <SafeAreaProvider>
       <I18nextProvider i18n={i18n}>
@@ -94,7 +105,7 @@ export default function RootLayout() {
           }}
         >
           <AuthProvider>
-            <ThemeProvider value={scheme === "light" ? DefaultTheme : DarkTheme}>
+            <ThemeProvider value={navTheme}>
               <StatusBar style={scheme === "light" ? "dark" : "light"} />
               <RootNavigator />
             </ThemeProvider>

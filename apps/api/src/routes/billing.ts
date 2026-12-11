@@ -65,9 +65,9 @@ export function billingPublicRoutes(deps: Deps) {
     const id = esc(c.req.param("id"));
     return c.html(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Abonnement test</title><style>
-body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:grid;place-items:center;min-height:100vh;margin:0}
-.card{background:#1e293b;padding:28px;border-radius:16px;max-width:380px;width:90%}.badge{background:#f59e0b;color:#111;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
-h1{font-size:26px;margin:16px 0 4px}p{color:#94a3b8}button{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px;background:#22c55e;color:#052e16}
+body{font-family:system-ui,sans-serif;background:#0E0E0E;color:#FAFAFA;display:grid;place-items:center;min-height:100vh;margin:0}
+.card{background:#171717;padding:28px;border-radius:16px;max-width:380px;width:90%}.badge{background:#f59e0b;color:#111;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+h1{font-size:26px;margin:16px 0 4px}p{color:#A3A3A3}button{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px;background:#FAFAFA;color:#0E0E0E}
 a{color:#94a3b8;display:block;text-align:center;margin-top:12px}
 </style></head><body><div class="card"><span class="badge">MODE TEST · aucun débit réel</span>
 <h1>PadelCoach AI</h1><p>${esc(deps.env.PLAN_PRICE_LABEL)}${s.trialDays ? ` · ${s.trialDays} jours d'essai restants` : ""}</p>

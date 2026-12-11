@@ -197,8 +197,8 @@ export function WeekGrid({ days, zone, agenda, centerFilter, startHour = 7, endH
                     onPress={() => b.id && onPressLesson(b.id)}
                     style={{ position: "absolute", top: b.top + 1, height: b.height - 2, left: 3, right: 3, borderRadius: radius.sm, backgroundColor: b.color, padding: 3, overflow: "hidden" }}
                   >
-                    <Text numberOfLines={1} style={{ color: "#05130a", fontSize: 11, fontWeight: "700" }}>{b.label}</Text>
-                    {b.height > 30 ? <Text numberOfLines={1} style={{ color: "#05130a", fontSize: 10 }}>{b.sub}</Text> : null}
+                    <Text numberOfLines={1} style={{ color: c.onBlock, fontSize: 11, fontWeight: "700" }}>{b.label}</Text>
+                    {b.height > 30 ? <Text numberOfLines={1} style={{ color: c.onBlock, fontSize: 10 }}>{b.sub}</Text> : null}
                   </Pressable>
                 ) : (
                   <View
