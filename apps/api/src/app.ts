@@ -17,6 +17,8 @@ import { coachRoutes, meRoutes } from "./routes/coach.js";
 import { integrationRoutes, publicIntegrationRoutes } from "./routes/integrations.js";
 import { sessionTypeRoutes } from "./routes/session-types.js";
 import { studentRoutes } from "./routes/students.js";
+import { automationRoutes } from "./routes/automations.js";
+import { dbPersona } from "./services/agents.js";
 import { instagramPublicRoutes, instagramRoutes } from "./routes/instagram.js";
 import { whatsappRoutes, whatsappWebhookRoutes } from "./routes/whatsapp.js";
 import type { InboundOptions } from "./services/wa-inbound.js";
@@ -44,7 +46,7 @@ function rateLimit(max: number, windowMs: number): MiddlewareHandler {
 
 export function createApp(deps: Deps, extra: { persona?: InboundOptions["persona"] } = {}) {
   const app = new Hono<AppEnv>();
-  const inbound: InboundOptions = { getApp: () => app, persona: extra.persona };
+  const inbound: InboundOptions = { getApp: () => app, persona: extra.persona ?? dbPersona(deps) };
   const origins = deps.env.CORS_ORIGINS.split(",").map((s) => s.trim());
 
   app.use("*", cors({ origin: origins, allowHeaders: ["authorization", "content-type", "x-coach-id", "x-dev-user-id", "idempotency-key"] }));
@@ -104,6 +106,7 @@ export function createApp(deps: Deps, extra: { persona?: InboundOptions["persona
   v1.route("/", aiRoutes(deps, () => app));
   v1.route("/", whatsappRoutes(deps, inbound));
   v1.route("/", instagramRoutes(deps));
+  v1.route("/", automationRoutes(deps));
 
   app.route("/v1", v1);
   return app;

@@ -11,10 +11,11 @@ const MONTHS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet",
 
 export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-type Intent = "availability" | "move" | "history" | "note" | "plan" | "unpaid" | "tip" | "agenda" | "slots" | "export" | "instagram" | "announce";
+type Intent = "availability" | "move" | "history" | "note" | "plan" | "unpaid" | "tip" | "agenda" | "slots" | "export" | "instagram" | "announce" | "automation";
 
 export function detectIntent(text: string): Intent | null {
   const t = norm(text);
+  if (/(automati|demande (un |d.)?avis|recap|inactif)/.test(t)) return "automation";
   if (/(instagram|\bstory\b|\bstories\b|\binsta\b)/.test(t)) return "instagram";
   if (/(annonce|groupe whatsapp|dans le groupe|sur le groupe)/.test(t)) return "announce";
   if (/\bdispos?\b|disponibilit/.test(t) && /(ajoute|cree|ouvre|mets?)/.test(t)) return "availability";
@@ -30,7 +31,8 @@ export function detectIntent(text: string): Intent | null {
   return null;
 }
 
-export const INTENT_AGENT: Record<Intent, "planning" | "coach" | "admin" | "communication"> = {
+export const INTENT_AGENT: Record<Intent, "planning" | "coach" | "admin" | "communication" | "automation"> = {
+  automation: "automation",
   instagram: "communication",
   announce: "communication",
   availability: "planning",
@@ -115,6 +117,15 @@ function sinceDate(t: string, today: Date): string | null {
 function firstCall(intent: Intent, text: string, today: Date): { name: string; input: Record<string, unknown> } | { text: string } {
   const n = norm(text);
   switch (intent) {
+    case "automation": {
+      if (/(pause|desactive|arrete|stoppe|reactive|relance.*a nouveau)/.test(n)) {
+        const name = /avis/.test(n) ? "avis" : /recap/.test(n) ? "récap" : /inactif|relance/.test(n) ? "inactifs" : "compte rendu";
+        return { name: "set_automation_enabled", input: { name, enabled: /reactive/.test(n) } };
+      }
+      const key = /avis/.test(n) ? "review_after_3" : /recap/.test(n) ? "weekly_recap" : /inactif|relance/.test(n) ? "inactive_30" : /compte rendu/.test(n) ? "post_lesson_report" : null;
+      if (!key) return { name: "list_automations", input: {} };
+      return { name: "create_automation", input: { templateKey: key } };
+    }
     case "instagram":
       return { name: "publish_instagram", input: { format: /\bpost\b|publication|feed/.test(n) && !/story/.test(n) ? "post" : "story", horizonDays: 7 } };
     case "announce": {
@@ -232,6 +243,16 @@ function closingText(intent: Intent, results: { name: string; content: string; i
       return { type: "text", text: data?.lessons?.length ? `Tu as ${data.lessons.length} cours sur cette période.` : "Aucun cours sur cette période." };
     case "slots":
       return { type: "text", text: data?.slots?.length ? `J'ai trouvé ${data.slots.length} créneaux libres.` : "Aucun créneau libre sur cette période." };
+    case "automation":
+      if (data?.automations) {
+        return {
+          type: "text",
+          text: data.automations.length
+            ? `Tu as ${data.automations.length} automatisation(s) : ${data.automations.map((a: { name: string; when: string }) => `${a.name} (${a.when.toLowerCase()})`).join(", ")}.`
+            : "Aucune automatisation pour l'instant. Je peux par exemple relancer les élèves inactifs ou demander un avis après le 3e cours.",
+        };
+      }
+      break;
     case "export":
       return { type: "text", text: data?.rows !== undefined ? `Export prêt : ${data.rows} paiements, total ${data.totalLabel}.` : "Export prêt." };
   }

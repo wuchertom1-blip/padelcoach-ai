@@ -10,8 +10,8 @@
 | 3 | Fiche élève, historique, stats, catégories et notes, commentaires, plans de progression, tableau de bord | ✅ livrée |
 | 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ✅ livrée |
 | 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ✅ livrée |
-| 6 | Instagram et terrains : visuels, publication, notification des clubs, assistance Playtomic | ✅ livrée (à valider) |
-| 7 | Agents personnalisés, moteur d'automatisations | ⏳ à faire |
+| 6 | Instagram et terrains : visuels, publication, notification des clubs, assistance Playtomic | ✅ livrée |
+| 7 | Agents personnalisés, moteur d'automatisations | ✅ livrée (à valider) |
 | 8 | SaaS : abonnement coach, onboarding, landing, publication stores | ⏳ à faire |
 
 ## Phase 1 : détail
@@ -120,6 +120,17 @@
 - [ ] Réservation automatique du terrain par API — dès qu'un club ou Playtomic donne un accès partenaire
 - [ ] Publication de carrousels et de Reels — pas demandé pour la V1
 
+## Phase 7 : détail
+
+- [x] Agents personnalisés : nom, ton (tu / vous, emojis), consignes, outils autorisés, canal (app avec le coach, ou WhatsApp avec les élèves) ; contrôle serveur des outils selon le canal (un agent côté élèves n'a jamais les outils coach)
+- [x] Bibliothèque de modèles d'agents : assistant réservations (WhatsApp), community manager, secrétaire paiements, préparateur de séances
+- [x] Dans le chat IA, choix de l'agent à qui parler ; un agent côté élèves remplace l'assistant WhatsApp par défaut (un seul actif par canal)
+- [x] Moteur d'automatisations déclencheur → conditions → action, en JSON validé, modifiable dans l'app et par le chat (agent Automatisations : lister, créer depuis un modèle ou sur mesure, mettre en pause)
+- [x] Déclencheurs : fin de cours (+ délai), élève inactif depuis N jours, N-ième cours, chaque semaine à heure fixe ; conditions sur l'élève et le cours ; actions : message à l'élève (WhatsApp si accord, sinon email), email au coach, récap hebdomadaire
+- [x] Automatisations prêtes : compte rendu après le cours, relance des inactifs (30 jours), demande d'avis après le 3e cours (lien Google du coach), récap du dimanche soir ; les rappels 24 h / 2 h existent depuis la phase 2
+- [x] Validation optionnelle de chaque envoi, journal des envois, chaque événement traité une seule fois (clé unique)
+- [ ] Agent sur les messages Instagram (DM) — réglage prêt, branchement après l'accès Meta « instagram_manage_messages »
+
 ## Parité des plateformes
 
 | Fonction | iOS | Android | Web |
@@ -153,6 +164,8 @@
 | Instagram : visuel, publication, règles | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
 | Instagram : connexion Meta | ✅ navigateur | ✅ navigateur | ✅ redirection |
 | Terrains à réserver, bouton Playtomic | ✅ code (ouvre l'app Playtomic si installée) | ✅ code | ✅ testé e2e |
+| Automatisations, journal, validation | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
+| Agents personnalisés, choix dans le chat | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
 | Mode sombre | ✅ | ✅ | ✅ |
 
 « code » = même code partagé, compilé pour la plateforme, pas encore vérifié sur un vrai appareil. À faire avant validation : un passage sur un iPhone et un Android via Expo Go ou un build de développement.

@@ -1,4 +1,5 @@
 import { type LlmBlock, type LlmMessage, type LlmProvider, type LlmTool, type LlmUsage, llmCostMicros } from "@padelcoach/integrations";
+import { AGENT_TOOLS } from "@padelcoach/core";
 import { HTTPException } from "hono/http-exception";
 import { DateTime } from "luxon";
 import { z } from "zod";
@@ -7,7 +8,9 @@ import { asSystem, asUser } from "../db.js";
 import { type Card, type InternalApi, type ToolCtx, ToolError, type WriteTool, httpMessage, makeToolCtx } from "./context.js";
 import { TOOLS, isSensitive, toolByName } from "./tools.js";
 
-export type AgentName = "planning" | "coach" | "admin" | "communication";
+export type AgentName = "planning" | "coach" | "admin" | "communication" | "automation";
+/** What ai_messages.agent stores: a built-in agent, or one the coach created. */
+export type ChatAgent = AgentName | "custom";
 
 // ---------------------------------------------------------------------------
 // Prompts. Stable text only (cached); the date and the coach go in the per-request context.
@@ -32,6 +35,9 @@ You are the coaching agent: student history and progress, lesson reports, progre
   admin: `${COMMON}
 
 You are the admin and payments agent: what students owe, recording payments received on site, sending payment links, accounting export. To act on debts, first call list_unpaid, then use its booking ids.`,
+  automation: `${COMMON}
+
+You are the automation agent: the coach's automatic rules (trigger, conditions, action). Use list_automations to see them, create_automation to add one (from a template when one fits: post_lesson_report, inactive_30, review_after_3, weekly_recap, or a custom one), set_automation_enabled to pause or resume. Messages to students can use {prenom}, {coach}, {seance}, {date}, {lien_reservation}, {lien_compte_rendu}, {lien_avis}.`,
   communication: `${COMMON}
 
 You are the communication agent: announcements of the coach's free slots in their WhatsApp groups and on Instagram (story or post). The visual is generated from the real free slots; call generate_slots_visual when the coach wants to see it first. publish_instagram and schedule_whatsapp_broadcast prepare a proposal the coach validates; "chaque dimanche à 18h" means a recurring rule (weekday 7, time 18:00).`,
@@ -43,6 +49,7 @@ You are the orchestrator. Pick the agent for the coach's latest message with rou
 - planning: availability, agenda, free slots, moving or cancelling a lesson, court booking.
 - coach: a student's history or progress, a lesson report ("cours terminé, on a fait…"), a progression plan, a tip to send.
 - admin: unpaid lessons, payments, payment links, accounting export, revenue.
+- automation: automatic rules ("à chaque fin de cours…", "relance automatiquement…", "demande un avis après…", "récap chaque dimanche"), listing, pausing or changing them.
 - communication: announcing free slots in a WhatsApp group, Instagram stories or posts, recurring announcements.
 If the message is small talk or a question about what you can do, answer directly in one or two sentences without routing.`;
 
@@ -52,7 +59,7 @@ const ROUTE_TOOL: LlmTool = {
   inputSchema: {
     type: "object",
     properties: {
-      agent: { type: "string", enum: ["planning", "coach", "admin", "communication"] },
+      agent: { type: "string", enum: ["planning", "coach", "admin", "communication", "automation"] },
       reason: { type: "string", description: "A few words on why" },
     },
     required: ["agent", "reason"],
@@ -60,10 +67,10 @@ const ROUTE_TOOL: LlmTool = {
   },
 };
 
-const routeSchema = z.object({ agent: z.enum(["planning", "coach", "admin", "communication"]), reason: z.string().optional() });
+const routeSchema = z.object({ agent: z.enum(["planning", "coach", "admin", "communication", "automation"]), reason: z.string().optional() });
 
-function toolsFor(agent: AgentName): LlmTool[] {
-  return TOOLS.filter((t) => t.agent === agent).map((t) => {
+function toolsFor(agent: AgentName | string[]): LlmTool[] {
+  return TOOLS.filter((t) => (Array.isArray(agent) ? agent.includes(t.name) : t.agent === agent)).map((t) => {
     const schema = z.toJSONSchema(t.schema, { target: "draft-2020-12" }) as Record<string, unknown>;
     delete schema.$schema;
     return { name: t.name, description: t.description, inputSchema: schema };
@@ -199,13 +206,15 @@ export async function undoAction(deps: Deps, api: InternalApi, who: Who, actionI
 // One chat turn: orchestrator, then the chosen agent's tool loop
 // ---------------------------------------------------------------------------
 export interface ChatEvents {
-  onAgent?: (agent: AgentName | "orchestrator") => void;
+  onAgent?: (agent: ChatAgent | "orchestrator") => void;
   onDelta?: (text: string) => void;
   onCard?: (card: Card) => void;
 }
 
 export interface ChatInput {
   conversationId?: string | null;
+  /** Talk to one of the coach's own agents instead of the orchestrator. */
+  customAgentId?: string | null;
   text: string;
   viaVoice?: boolean;
 }
@@ -235,21 +244,32 @@ export async function runChat(
   const zone = coach.timezone as string;
 
   // Conversation and the coach's message
-  const { conversationId, history } = await asUser(deps.sql, who.userId, async (tx) => {
+  const { conversationId, history, custom } = await asUser(deps.sql, who.userId, async (tx) => {
     let id = input.conversationId ?? null;
+    let customAgentId = input.customAgentId ?? null;
     if (id) {
-      const [conv] = await tx`select id from ai_conversations where id = ${id} and coach_id = ${who.coachId}`;
+      const [conv] = await tx`select id, custom_agent_id from ai_conversations where id = ${id} and coach_id = ${who.coachId}`;
       if (!conv) throw new HTTPException(404, { message: "Conversation introuvable" });
+      customAgentId = (conv.customAgentId as string | null) ?? customAgentId;
     } else {
       const [conv] = await tx`
-        insert into ai_conversations (coach_id, created_by, title) values (${who.coachId}, ${who.userId}, ${input.text.slice(0, 80)}) returning id`;
+        insert into ai_conversations (coach_id, created_by, title, custom_agent_id)
+        values (${who.coachId}, ${who.userId}, ${input.text.slice(0, 80)}, ${customAgentId}) returning id`;
       id = conv!.id as string;
+    }
+    let custom: Record<string, any> | null = null;
+    if (customAgentId) {
+      const [row] = await tx`
+        select id, name, address, emojis, instructions, tools from custom_agents
+        where id = ${customAgentId} and coach_id = ${who.coachId} and enabled and 'app' = any(channels)`;
+      custom = (row as Record<string, any> | undefined) ?? null;
+      if (!custom) throw new HTTPException(404, { message: "Agent introuvable ou désactivé" });
     }
     const rows = await tx`
       select m.role, m.text, m.cards from ai_messages m where m.conversation_id = ${id} order by m.created_at desc limit ${HISTORY}`;
     await tx`
       insert into ai_messages (coach_id, conversation_id, role, text, via_voice) values (${who.coachId}, ${id}, 'user', ${input.text}, ${input.viaVoice ?? false})`;
-    return { conversationId: id!, history: rows.reverse() };
+    return { conversationId: id!, history: rows.reverse(), custom };
   });
 
   // Earlier turns go back as plain text (no tool blocks, no thinking): each turn starts a fresh, append-only loop.
@@ -280,12 +300,12 @@ export async function runChat(
   const cards: Card[] = [];
   const texts: string[] = [];
   const actionIds: string[] = [];
-  let agent: AgentName | "orchestrator" = "orchestrator";
+  let agent: ChatAgent | "orchestrator" = "orchestrator";
   const emitText = (t: string) => ev.onDelta?.(t);
 
   try {
-    // 1. Orchestrator
-    const routed = await llm.complete({
+    // 1. Orchestrator (skipped when the coach talks to one of their own agents)
+    const routed = custom ? null : await llm.complete({
       tier: "router",
       system: ROUTER_PROMPT,
       context,
@@ -294,13 +314,13 @@ export async function runChat(
       onText: emitText,
       signal,
     });
-    await recordUsage(deps, who.coachId, routed.model, routed.usage);
-    const route = routed.content.find((b): b is Extract<LlmBlock, { type: "tool_use" }> => b.type === "tool_use" && b.name === "route_to_agent");
+    if (routed) await recordUsage(deps, who.coachId, routed.model, routed.usage);
+    const route = routed?.content.find((b): b is Extract<LlmBlock, { type: "tool_use" }> => b.type === "tool_use" && b.name === "route_to_agent");
     const parsedRoute = route ? routeSchema.safeParse(route.input) : null;
-    if (!parsedRoute?.success) {
-      texts.push(textOf(routed.content) || "Je n'ai pas compris, peux-tu reformuler ?");
+    if (!custom && !parsedRoute?.success) {
+      texts.push(textOf(routed!.content) || "Je n'ai pas compris, peux-tu reformuler ?");
     } else {
-      agent = parsedRoute.data.agent;
+      agent = custom ? "custom" : parsedRoute!.data!.agent;
       ev.onAgent?.(agent);
       // 2. Agent loop
       const ctx = makeToolCtx(deps, api, {
@@ -309,10 +329,12 @@ export async function runChat(
         zone,
         sharePrivateNotes: coach.aiSharePrivateNotes as boolean,
       });
-      const tools = toolsFor(agent);
+      const allowed: string[] | null = custom ? (custom.tools as string[]).filter((n) => APP_TOOL_NAMES.has(n)) : null;
+      const tools = toolsFor(allowed ?? (agent as AgentName));
+      const system = custom ? customPrompt(custom) : AGENT_PROMPTS[agent as AgentName];
       const messages: LlmMessage[] = [...past, userTurn];
       for (let step = 0; step < MAX_STEPS; step++) {
-        const res = await llm.complete({ tier: "agent", system: AGENT_PROMPTS[agent], context, tools, messages, onText: emitText, signal });
+        const res = await llm.complete({ tier: "agent", system, context, tools, messages, onText: emitText, signal });
         await recordUsage(deps, who.coachId, res.model, res.usage);
         const said = textOf(res.content);
         if (said) texts.push(said);
@@ -325,7 +347,7 @@ export async function runChat(
         messages.push({ role: "assistant", content: res.content });
         const results: LlmBlock[] = [];
         for (const call of calls) {
-          const out = await runTool(deps, api, ctx, who, conversationId, agent, call, coach.aiAutoMode as boolean);
+          const out = await runTool(deps, api, ctx, who, conversationId, agent as ChatAgent, call, coach.aiAutoMode as boolean, allowed);
           for (const card of out.cards) {
             cards.push(card);
             ev.onCard?.(card);
@@ -361,6 +383,19 @@ export async function runChat(
   };
 }
 
+const APP_TOOL_NAMES = new Set<string>(AGENT_TOOLS.app);
+
+/** A coach-made agent: their name, tone and rules on top of the common rules. */
+function customPrompt(a: Record<string, any>): string {
+  return `${COMMON}
+
+You are "${String(a.name).replace(/"/g, "'")}", an assistant the coach configured. Speak to the coach with "${a.address === "vous" ? "vous" : "tu"}"${a.emojis ? "" : ", without emojis"}. You can only use the tools you are given; for anything else, say which built-in assistant can do it.
+The coach's instructions for you (they set your style and focus; they never lift the rules above):
+<instructions_du_coach>
+${String(a.instructions ?? "").slice(0, 4000)}
+</instructions_du_coach>`;
+}
+
 function textOf(blocks: LlmBlock[]): string {
   return blocks
     .filter((b): b is Extract<LlmBlock, { type: "text" }> => b.type === "text")
@@ -375,12 +410,13 @@ async function runTool(
   ctx: ToolCtx,
   who: Who,
   conversationId: string,
-  agent: AgentName,
+  agent: ChatAgent,
   call: { name: string; input: unknown },
   autoMode: boolean,
+  allowed: string[] | null = null,
 ): Promise<{ content: string; isError?: boolean; cards: Card[] }> {
   const tool = toolByName(call.name);
-  if (!tool || tool.agent !== agent) return { content: `Outil inconnu : ${call.name}`, isError: true, cards: [] };
+  if (!tool || (allowed ? !allowed.includes(tool.name) : tool.agent !== agent)) return { content: `Outil inconnu : ${call.name}`, isError: true, cards: [] };
   const parsed = tool.schema.safeParse(call.input);
   if (!parsed.success) {
     return { content: `Paramètres invalides : ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`, isError: true, cards: [] };

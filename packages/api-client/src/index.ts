@@ -1,4 +1,4 @@
-import type { AvailabilityWindow, CenterInput, FreeSlot, PaymentRule, SessionTypeInput } from "@padelcoach/core";
+import type { AutomationInput, AvailabilityWindow, CenterInput, CustomAgentInput, FreeSlot, PaymentRule, SessionTypeInput } from "@padelcoach/core";
 
 /**
  * Typed client for the PadelCoach API. Used by the app (iOS, Android, web), the e2e tests,
@@ -615,6 +615,37 @@ export interface WaGroupDto {
   createdAt: string;
 }
 
+export interface AutomationDto {
+  id: string;
+  name: string;
+  templateKey: string | null;
+  trigger: AutomationInput["trigger"];
+  triggerLabel: string;
+  conditions: AutomationInput["conditions"];
+  action: AutomationInput["action"];
+  requireApproval: boolean;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface AutomationRunDto {
+  id: string;
+  automationId: string;
+  automationName: string;
+  studentName: string | null;
+  status: "done" | "proposed" | "failed" | "cancelled";
+  channel: string | null;
+  preview: string;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface CustomAgentDto extends CustomAgentInput {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface InstagramStatusDto {
   connected: boolean;
   username: string | null;
@@ -704,7 +735,7 @@ export function createApiClient(opts: ApiClientOptions) {
    * (web; on iOS/Android pass expo/fetch as streamFetch). Otherwise the events arrive at the end.
    */
   async function chat(
-    input: { conversationId?: string | null; text: string; viaVoice?: boolean },
+    input: { conversationId?: string | null; customAgentId?: string | null; text: string; viaVoice?: boolean },
     handlers: AiChatHandlers = {},
     signal?: AbortSignal,
     streamFetch?: typeof fetch,
@@ -899,6 +930,24 @@ export function createApiClient(opts: ApiClientOptions) {
       request<{ text: string | null; count: number }>("POST", "/v1/broadcasts/preview", input),
     sendBroadcast: (id: string, text?: string) => request<BroadcastDto>("POST", `/v1/broadcasts/${id}/send`, { text }),
     cancelBroadcast: (id: string) => request<{ ok: true }>("POST", `/v1/broadcasts/${id}/cancel`),
+
+    automationTemplates: () =>
+      request<{ automations: (AutomationInput & { templateKey: string; description: string; triggerLabel: string })[]; placeholders: string[] }>("GET", "/v1/automations/templates"),
+    automations: () => request<AutomationDto[]>("GET", "/v1/automations"),
+    createAutomation: (input: Partial<AutomationInput> & { templateKey?: string | null }) => request<AutomationDto>("POST", "/v1/automations", input),
+    updateAutomation: (id: string, input: Partial<AutomationInput>) => request<AutomationDto>("PATCH", `/v1/automations/${id}`, input),
+    deleteAutomation: (id: string) => request<void>("DELETE", `/v1/automations/${id}`),
+    automationRuns: () => request<AutomationRunDto[]>("GET", "/v1/automation-runs"),
+    approveAutomationRun: (id: string, text?: string) => request<{ id: string; status: string; channel: string | null; error: string | null }>("POST", `/v1/automation-runs/${id}/approve`, { text }),
+    cancelAutomationRun: (id: string) => request<{ ok: true }>("POST", `/v1/automation-runs/${id}/cancel`),
+    runAutomationsNow: () => request<{ runs: number; proposed: number; failed: number }>("POST", "/v1/automations/run"),
+    setReviewUrl: (reviewUrl: string | null) => request<{ reviewUrl: string | null }>("PATCH", "/v1/coach/review-url", { reviewUrl }),
+    agentTemplates: () =>
+      request<{ agents: (CustomAgentInput & { templateKey: string; description: string })[]; tools: { app: string[]; student: string[] } }>("GET", "/v1/agents/templates"),
+    customAgents: () => request<CustomAgentDto[]>("GET", "/v1/agents"),
+    createCustomAgent: (input: Partial<CustomAgentInput> & { templateKey?: string | null }) => request<CustomAgentDto>("POST", "/v1/agents", input),
+    updateCustomAgent: (id: string, input: Partial<CustomAgentInput>) => request<CustomAgentDto>("PATCH", `/v1/agents/${id}`, input),
+    deleteCustomAgent: (id: string) => request<void>("DELETE", `/v1/agents/${id}`),
 
     instagram: () => request<InstagramStatusDto>("GET", "/v1/instagram"),
     connectInstagram: () => request<{ connected?: true; url?: string }>("POST", "/v1/instagram/connect"),

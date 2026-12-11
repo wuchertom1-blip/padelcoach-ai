@@ -37,6 +37,9 @@ export function ChatPanel({ compact = false, onClose }: { compact?: boolean; onC
   const pressStart = useRef(0);
 
   const history = useQuery({ queryKey: ["ai-conversations"], queryFn: api.aiConversations, enabled: showHistory });
+  const agents = useQuery({ queryKey: ["custom-agents"], queryFn: api.customAgents });
+  const appAgents = (agents.data ?? []).filter((a) => a.enabled && a.channels.includes("app"));
+  const [customAgentId, setCustomAgentId] = useState<string | null>(null);
 
   const dictation = useDictation((text) => send(text, true));
   const shown = dictation.listening ? dictation.transcript : input;
@@ -58,7 +61,7 @@ export function ChatPanel({ compact = false, onClose }: { compact?: boolean; onC
     abort.current = new AbortController();
     try {
       const res = await api.aiChat(
-        { conversationId, text, viaVoice },
+        { conversationId, customAgentId: conversationId ? null : customAgentId, text, viaVoice },
         {
           onAgent: (agent) => setPending((p) => (p ? { ...p, agent } : p)),
           onDelta: (d) => {
@@ -223,7 +226,17 @@ export function ChatPanel({ compact = false, onClose }: { compact?: boolean; onC
 
         {messages.length === 0 && !pending && !showHistory ? (
           <View style={{ gap: space.sm }}>
-            <Text style={{ color: c.textMuted, fontSize: font.md }}>{t("chat.intro")}</Text>
+            {appAgents.length ? (
+              <View testID="chat-agent-picker" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                <Chip label={t("chat.agents.orchestrator")} selected={!customAgentId} onPress={() => setCustomAgentId(null)} />
+                {appAgents.map((a) => (
+                  <Chip key={a.id} testID="chat-agent" label={a.name} selected={customAgentId === a.id} onPress={() => setCustomAgentId(a.id)} />
+                ))}
+              </View>
+            ) : null}
+            <Text style={{ color: c.textMuted, fontSize: font.md }}>
+              {customAgentId ? t("chat.customIntro", { name: appAgents.find((a) => a.id === customAgentId)?.name ?? "" }) : t("chat.intro")}
+            </Text>
             {examples.map((e) => (
               <Pressable
                 key={e}

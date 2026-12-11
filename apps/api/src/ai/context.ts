@@ -84,7 +84,7 @@ export interface Executed {
 
 interface BaseTool<S extends z.ZodType> {
   name: string;
-  agent: "planning" | "coach" | "admin" | "communication";
+  agent: "planning" | "coach" | "admin" | "communication" | "automation";
   description: string;
   schema: S;
 }

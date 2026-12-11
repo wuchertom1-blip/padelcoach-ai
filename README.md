@@ -101,6 +101,12 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 - Modèle WhatsApp supplémentaire pour les clubs : `demande_terrain`.
 - Terrains : réglage par centre (**Centres → Terrain pour mes cours**). Les demandes aux clubs et les alertes tournent avec les tâches périodiques.
 
+### Agents et automatisations (phase 7)
+
+- **Menu → Automatisations** : modèles prêts (compte rendu, relance des inactifs, avis après le 3e cours, récap du dimanche), messages modifiables avec `{prenom}`, `{lien_reservation}`, `{lien_avis}`…, validation de chaque envoi en option, journal.
+- **Menu → Mes agents** : agents personnalisés (modèles ou sur mesure). Ceux « pour moi » apparaissent dans le chat IA ; celui « pour mes élèves » répond sur WhatsApp.
+- Modèle WhatsApp supplémentaire : `message_du_coach` (messages automatiques hors fenêtre de 24 h).
+
 ## Variables d'environnement
 
 | Variable | Où | Rôle |
@@ -141,6 +147,9 @@ pnpm build:web && pnpm e2e      # Playwright, PC et téléphone, sur une base pa
 - **api** (phase 5) : bac à sable connecté et historique demandé, brouillon puis validation, réservation depuis la liste (une seule fois même rejouée), élève inconnu, vocal transcrit et réponse vocale, escalade puis réponse du coach (exemple appris), message d'élève traité comme une donnée, commandes du coach avec « oui », import d'un export (sans accord refusé), groupe et annonce proposée puis envoyée une fois, webhook signé et rejoué, rappel par modèle.
 - **integrations** (phase 6) : comptes Instagram (pages sans compte pro ignorées), publication d'une story (conteneur `STORIES`, attente, `media_publish`), lien Playtomic.
 - **api** (phase 6) : visuels story et post servis en PNG public, story en attente puis publiée une seule fois, règle de post récurrente, modes de terrain (fourni, club prévenu par email avec confirmation en un clic, Playtomic), alerte unique au coach, lien falsifié refusé, agent Communication (story avec image puis publication après validation, annonce WhatsApp hebdomadaire créée puis défaite).
+- **core** (phase 7) : conditions, variables des messages, modèles valides, outils des agents selon le canal.
+- **api** (phase 7) : compte rendu envoyé une seule fois et seulement si partagé, relance proposée puis envoyée par modèle WhatsApp, avis au 3e cours avec le lien du coach, récap à l'heure choisie, automatisation créée et mise en pause depuis le chat, agent perso limité à ses outils, agent WhatsApp (ton et consignes, un seul actif).
+- **e2e** : automatisations (modèle ajouté, pause), agent créé depuis un modèle et utilisé dans le chat.
 - **e2e** : Instagram (visuel généré et story publiée), terrains à réserver au tableau de bord.
 - **e2e** : WhatsApp (brouillon validé, réservation d'un numéro inconnu, style affiché, groupe créé avec son lien).
 - **e2e** : chat IA (dispos validées puis défaites, journal ; historique et impayés en cartes ; lien de paiement annulé ; panneau à côté de l'agenda sur PC ; bouton flottant sur téléphone).

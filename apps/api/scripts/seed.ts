@@ -5,6 +5,7 @@
  *   DATABASE_URL=… pnpm db:seed
  */
 import { fileURLToPath } from "node:url";
+import { AGENT_TEMPLATES, AUTOMATION_TEMPLATES } from "@padelcoach/core";
 import { DateTime } from "luxon";
 import postgres from "postgres";
 
@@ -276,6 +277,18 @@ export async function seed(url: string): Promise<void> {
         await tx`insert into style_examples (coach_id, question, answer, source) values (${coachId}, ${q}, ${a}, 'import')`;
       }
       await tx`insert into history_imports (coach_id, source, messages, pairs, consent_at) values (${coachId}, 'import', 320, 6, now())`;
+
+      // Phase 7: two ready-made automations and one custom agent.
+      for (const key of ["post_lesson_report", "weekly_recap"]) {
+        const a = AUTOMATION_TEMPLATES.find((x) => x.templateKey === key)!;
+        await tx`
+          insert into automations (coach_id, name, template_key, trigger, conditions, action, require_approval)
+          values (${coachId}, ${a.name}, ${key}, ${tx.json(a.trigger as never)}, ${tx.json(a.conditions as never)}, ${tx.json(a.action as never)}, ${a.requireApproval})`;
+      }
+      const cm = AGENT_TEMPLATES.find((x) => x.templateKey === "community_manager")!;
+      await tx`
+        insert into custom_agents (coach_id, name, template_key, address, emojis, instructions, tools, channels)
+        values (${coachId}, ${cm.name}, ${cm.templateKey}, ${cm.address}, ${cm.emojis}, ${cm.instructions}, ${cm.tools}, ${cm.channels})`;
 
       // Overlapping personal events and lessons are fine in the demo: lessons come first, events just show.
       console.log(`demo coach ${coachId}: 2 centers, ${sessions.length} session types, ${studentIds.length} students, ${lessons} lessons, ${notes} reports`);
