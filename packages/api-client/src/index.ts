@@ -86,6 +86,9 @@ export interface StudentDto {
   level: number | null;
   lessonCount: number;
   lastLessonAt: string | null;
+  nextLessonAt?: string | null;
+  email?: string | null;
+  phone?: string | null;
 }
 
 // ---- Phase 2: booking, payments, student space
@@ -140,6 +143,7 @@ export interface ManagedBookingDto {
   holdExpiresAt: string | null;
   lateCancel: boolean;
   cancellation: { possible: boolean; free: boolean; deadline: string; freeHours: number };
+  coachNote: { comment: string; tipUrl: string | null; sharedAt: string; ratings: { category: string; rating: number }[] } | null;
 }
 
 export interface StudentContact {
@@ -166,7 +170,9 @@ export interface LessonBookingDto {
   paidWith: string | null;
 }
 
-export interface LessonDetailDto extends LessonDto {
+export interface LessonDetailDto extends Omit<LessonDto, "notes"> {
+  notes: string;
+  reports: (LessonNoteDto & { studentId: string })[];
   centerName: string;
   sessionName: string;
   minStudents: number;
@@ -216,6 +222,186 @@ export interface StudentBookingDto {
   priceCents: number;
   manageToken: string;
   lesson?: { startsAt: string; endsAt: string; status: string; centerName: string; centerAddress: string; sessionName: string; coachName: string; coachSlug: string };
+}
+
+// ---- Phase 3: coaching follow-up
+
+export interface SkillCategoryDto {
+  id: string;
+  name: string;
+  position: number;
+}
+
+export interface RatingDto {
+  categoryId: string;
+  rating: number;
+}
+
+export interface LessonNoteDto {
+  id: string;
+  studentId?: string;
+  lessonId?: string;
+  comment: string;
+  visibility: "private" | "shared";
+  tipUrl: string | null;
+  updatedAt?: string;
+  startsAt?: string;
+  sessionName?: string;
+  ratings: RatingDto[];
+}
+
+export interface PlannedSessionDto {
+  id: string;
+  position: number;
+  title: string;
+  categoryIds: string[];
+  lessonId: string | null;
+  doneAt: string | null;
+}
+
+export interface TrainingPlanDto {
+  id: string;
+  title: string;
+  shared: boolean;
+  createdAt: string;
+  sessions: PlannedSessionDto[];
+}
+
+export interface GoalDto {
+  id: string;
+  title: string;
+  dueDate: string | null;
+  achievedAt: string | null;
+  shared?: boolean;
+}
+
+export interface CategoryProgressDto {
+  categoryId: string;
+  current: number;
+  start: number;
+  count: number;
+  lastAt: string;
+  timeline: { month: string; average: number }[];
+}
+
+export interface StudentStatsDto {
+  lessonsDone: number;
+  upcoming: number;
+  noShows: number;
+  studentCancellations: number;
+  cancellationRate: number;
+  firstLessonAt: string | null;
+  lastLessonAt: string | null;
+  seniorityDays: number;
+  lessonsPerMonth: number;
+  paidCents: number;
+  dueCents: number;
+  perMonth: { month: string; count: number }[];
+}
+
+export interface StudentFileDto {
+  student: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string | null;
+    phone: string | null;
+    hasAccount: boolean;
+    level: number | null;
+    dominantHand: "right" | "left" | null;
+    side: "drive" | "backhand" | "both" | null;
+    goals: string;
+    privateNotes: string;
+    whatsappConsentAt: string | null;
+    since: string;
+    archivedAt: string | null;
+    timezone: string;
+  };
+  history: {
+    bookingId: string;
+    status: string;
+    paymentStatus: string;
+    paymentMode: string;
+    priceCents: number;
+    lateCancel: boolean;
+    cancelledBy: string | null;
+    lessonId: string;
+    startsAt: string;
+    endsAt: string;
+    lessonStatus: string;
+    centerName: string;
+    centerColor: string;
+    sessionName: string;
+    noteId: string | null;
+    noteVisibility: "private" | "shared" | null;
+  }[];
+  notes: LessonNoteDto[];
+  categories: (SkillCategoryDto & { archivedAt: string | null })[];
+  plans: TrainingPlanDto[];
+  goals: GoalDto[];
+  stats: StudentStatsDto;
+  progress: CategoryProgressDto[];
+}
+
+export interface StudentInputDto {
+  firstName: string;
+  lastName?: string;
+  email?: string | null;
+  phone?: string | null;
+  level?: number | null;
+  dominantHand?: "right" | "left" | null;
+  side?: "drive" | "backhand" | "both" | null;
+  goals?: string;
+  privateNotes?: string;
+}
+
+export interface RevenueDto {
+  from: string;
+  to: string;
+  collectedCents: number;
+  dueCents: number;
+  upcomingCents: number;
+  centers: { centerId: string | null; collectedCents: number; dueCents: number; upcomingCents: number }[];
+}
+
+export interface DashboardDto {
+  timezone: string;
+  centers: { id: string; name: string; color: string }[];
+  week: RevenueDto;
+  month: RevenueDto;
+  fillRate: { availableMinutes: number; bookedMinutes: number; rate: number; from: string; to: string };
+  activeStudents: number;
+  inactiveStudents: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    phone: string | null;
+    whatsappConsent: boolean;
+    lastLessonAt: string;
+    daysSince: number;
+    suggestion: string;
+  }[];
+  today: {
+    id: string;
+    startsAt: string;
+    endsAt: string;
+    status: string;
+    courtStatus: string;
+    centerName: string;
+    centerColor: string;
+    sessionName: string;
+    students: { firstName: string; lastName: string; paymentStatus: string }[];
+  }[];
+  courtsToBook: { id: string; startsAt: string; centerName: string }[];
+}
+
+export interface StudentProgressDto {
+  coach: { displayName: string; slug: string };
+  categories: { id: string; name: string }[];
+  notes: (LessonNoteDto & { sharedAt: string })[];
+  progress: CategoryProgressDto[];
+  plans: TrainingPlanDto[];
+  goals: GoalDto[];
 }
 
 export class ApiError extends Error {
@@ -326,6 +512,31 @@ export function createApiClient(opts: ApiClientOptions) {
     paymentsMonth: (month?: string) => request<PaymentsMonthDto>("GET", `/v1/payments${month ? `?month=${month}` : ""}`),
     stripeStatus: () => request<{ provider: string; connected: boolean; chargesEnabled: boolean; platformFeeBp: number }>("GET", "/v1/payments/stripe"),
     stripeOnboarding: () => request<{ url: string }>("POST", "/v1/payments/stripe/onboarding"),
+
+    // Phase 3: student file, reports, plans, goals, dashboard
+    student: (id: string) => request<StudentFileDto>("GET", `/v1/students/${id}`),
+    createStudent: (input: StudentInputDto) => request<{ id: string }>("POST", "/v1/students", input),
+    updateStudent: (id: string, input: Partial<StudentInputDto> & { archived?: boolean }) => request<{ id: string }>("PATCH", `/v1/students/${id}`, input),
+    saveNote: (lessonId: string, studentId: string, input: { comment: string; visibility: "private" | "shared"; tipUrl: string | null; ratings: RatingDto[] }) =>
+      request<LessonNoteDto>("PUT", `/v1/lessons/${lessonId}/notes/${studentId}`, input),
+    deleteNote: (lessonId: string, studentId: string) => request<void>("DELETE", `/v1/lessons/${lessonId}/notes/${studentId}`),
+    listCategories: () => request<SkillCategoryDto[]>("GET", "/v1/skill-categories"),
+    createCategory: (name: string) => request<SkillCategoryDto>("POST", "/v1/skill-categories", { name }),
+    renameCategory: (id: string, name: string) => request<SkillCategoryDto>("PATCH", `/v1/skill-categories/${id}`, { name }),
+    archiveCategory: (id: string) => request<void>("DELETE", `/v1/skill-categories/${id}`),
+    reorderCategories: (ids: string[]) => request<void>("PUT", "/v1/skill-categories/order", ids),
+    createPlan: (studentId: string, input: { title: string; shared?: boolean; sessions: { title: string; categoryIds: string[] }[] }) =>
+      request<TrainingPlanDto>("POST", `/v1/students/${studentId}/plans`, input),
+    updatePlan: (id: string, input: { title?: string; shared?: boolean; archived?: boolean }) => request<{ ok: true }>("PATCH", `/v1/plans/${id}`, input),
+    addPlannedSession: (planId: string, input: { title: string; categoryIds: string[] }) => request<PlannedSessionDto>("POST", `/v1/plans/${planId}/sessions`, input),
+    updatePlannedSession: (id: string, input: { title?: string; categoryIds?: string[]; position?: number; done?: boolean; lessonId?: string | null }) =>
+      request<PlannedSessionDto>("PATCH", `/v1/planned-sessions/${id}`, input),
+    deletePlannedSession: (id: string) => request<void>("DELETE", `/v1/planned-sessions/${id}`),
+    createGoal: (studentId: string, input: { title: string; dueDate: string | null; shared?: boolean }) => request<GoalDto>("POST", `/v1/students/${studentId}/goals`, input),
+    updateGoal: (id: string, input: { title?: string; dueDate?: string | null; shared?: boolean; achieved?: boolean }) => request<GoalDto>("PATCH", `/v1/goals/${id}`, input),
+    deleteGoal: (id: string) => request<void>("DELETE", `/v1/goals/${id}`),
+    dashboard: () => request<DashboardDto>("GET", "/v1/dashboard"),
+    myProgress: () => request<StudentProgressDto[]>("GET", "/v1/student/progress"),
 
     // Student space
     myBookings: () => request<StudentBookingDto[]>("GET", "/v1/student/bookings"),

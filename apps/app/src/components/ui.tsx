@@ -209,9 +209,10 @@ export function Loading() {
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useTranslation();
   const message = error instanceof Error ? error.message : t("common.error");
+  const offline = message === "Failed to fetch" || message === "Network request failed";
   return (
     <Card>
-      <Body>{message === "Failed to fetch" || message === "Network request failed" ? t("errors.network") : message}</Body>
+      <Body>{offline ? t("errors.network") : message}</Body>
       {onRetry ? <Button title={t("common.retry")} variant="secondary" onPress={onRetry} /> : null}
     </Card>
   );

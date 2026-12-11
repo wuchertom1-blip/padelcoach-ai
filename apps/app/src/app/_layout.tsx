@@ -1,4 +1,7 @@
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import { QueryClient, useQuery } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { I18nextProvider, useTranslation } from "react-i18next";
@@ -9,9 +12,18 @@ import { AuthProvider, useAuth } from "../lib/auth";
 import { i18n } from "../lib/i18n";
 import { useColors } from "../lib/theme";
 
+const DAY = 24 * 3_600_000;
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+  // offlineFirst: show what is on the device, then refresh when the network answers.
+  defaultOptions: { queries: { staleTime: 30_000, retry: 1, gcTime: DAY, networkMode: "offlineFirst" } },
 });
+
+/**
+ * Offline reading of the agenda and student files: the coach's own data is kept on the device for 24 h
+ * (cleared at sign-out). Public pages and payment states are never stored.
+ */
+const OFFLINE_KEYS = new Set(["me", "agenda", "lessons", "lesson", "students", "student", "dashboard", "centers", "session-types", "skill-categories", "my-bookings", "my-progress"]);
+const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: "padelcoach.cache" });
 
 function RootNavigator() {
   const { ready, signedIn, api } = useAuth();
@@ -45,6 +57,11 @@ function RootNavigator() {
         <Stack.Screen name="session-types/[id]" options={{ title: t("sessionTypes.title") }} />
         <Stack.Screen name="settings" options={{ title: t("settings.title") }} />
         <Stack.Screen name="payments" options={{ title: t("payments.title") }} />
+        <Stack.Screen name="dashboard" options={{ title: t("dashboard.title") }} />
+        <Stack.Screen name="categories" options={{ title: t("categories.title") }} />
+        <Stack.Screen name="students/[id]" options={{ title: t("students.title") }} />
+        <Stack.Screen name="students/edit/[id]" options={{ presentation: "modal", title: t("students.edit") }} />
+        <Stack.Screen name="report/[lessonId]/[studentId]" options={{ presentation: "modal", title: t("report.title") }} />
       </Stack.Protected>
       {/* Public pages: reachable with or without an account (booking link, manage link). */}
       <Stack.Screen name="c/[slug]" options={{ title: t("booking.title") }} />
@@ -58,14 +75,22 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <I18nextProvider i18n={i18n}>
-        <QueryClientProvider client={queryClient}>
+        <PersistQueryClientProvider
+          client={queryClient}
+          persistOptions={{
+            persister,
+            maxAge: DAY,
+            buster: "phase3",
+            dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && OFFLINE_KEYS.has(String(q.queryKey[0])) },
+          }}
+        >
           <AuthProvider>
             <ThemeProvider value={scheme === "light" ? DefaultTheme : DarkTheme}>
               <StatusBar style={scheme === "light" ? "dark" : "light"} />
               <RootNavigator />
             </ThemeProvider>
           </AuthProvider>
-        </QueryClientProvider>
+        </PersistQueryClientProvider>
       </I18nextProvider>
     </SafeAreaProvider>
   );

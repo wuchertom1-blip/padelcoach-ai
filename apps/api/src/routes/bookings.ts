@@ -34,7 +34,7 @@ export function bookingRoutes(deps: Deps) {
                coalesce(json_agg(json_build_object('categoryId', r.category_id, 'rating', r.rating)) filter (where r.note_id is not null), '[]') as ratings
         from lesson_notes n left join lesson_note_ratings r on r.note_id = n.id
         where n.lesson_id = ${l.id as string} group by n.id`;
-      return { ...l, bookings, notes };
+      return { ...l, bookings, reports: notes };
     });
     if (!row) notFound("Cours");
     return c.json(row);

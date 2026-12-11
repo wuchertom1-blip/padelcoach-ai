@@ -109,7 +109,7 @@ describe("lesson reports", () => {
 
   it("shows reports in the lesson detail", async () => {
     const r = await coach.call("GET", `/v1/lessons/${lessons[3]}`);
-    expect(r.body.notes[0]).toMatchObject({ studentId, visibility: "shared" });
+    expect(r.body.reports[0]).toMatchObject({ studentId, visibility: "shared" });
   });
 });
 

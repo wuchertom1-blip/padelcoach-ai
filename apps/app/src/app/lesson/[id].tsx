@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { DateTime } from "luxon";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pressable } from "react-native";
 import { confirm } from "../../components/confirm";
 import { Badge, Body, Button, Card, Chip, ErrorView, Field, H2, Input, Loading, Row, Screen } from "../../components/ui";
 import { useApi } from "../../lib/auth";
@@ -59,9 +60,11 @@ export default function LessonDetail() {
         {l.bookings.map((b) => (
           <Card key={b.id} testID="lesson-booking" style={{ opacity: b.status === "cancelled" && !b.lateCancel ? 0.6 : 1 }}>
             <Row style={{ justifyContent: "space-between" }}>
-              <Body style={{ fontWeight: "700" }}>
-                {b.firstName} {b.lastName}
-              </Body>
+              <Pressable accessibilityRole="link" onPress={() => router.push(`/students/${b.studentId}` as never)}>
+                <Body style={{ fontWeight: "700", textDecorationLine: "underline" }}>
+                  {b.firstName} {b.lastName}
+                </Body>
+              </Pressable>
               <Body>{formatEuros(b.priceCents)}</Body>
             </Row>
             <Row>
@@ -104,6 +107,14 @@ export default function LessonDetail() {
                   ))}
                 </Row>
               </Field>
+            ) : null}
+            {b.status !== "cancelled" && b.status !== "pending_payment" ? (
+              <Button
+                testID="write-report"
+                title={l.reports.some((n) => n.studentId === b.studentId) ? t("report.edit") : t("report.write")}
+                variant="secondary"
+                onPress={() => router.push(`/report/${l.id}/${b.studentId}` as never)}
+              />
             ) : null}
             {b.status !== "cancelled" ? (
               <Row>

@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | 0 | Cadrage, architecture, schéma, maquettes | ✅ validée |
 | 1 | Cœur coach : auth, multi-centres, séances, dispos, agenda, créneaux libres, sync Google Agenda | ✅ livrée |
-| 2 | Réservation élèves, lien public, annulation, liste d'attente, rappels email, Stripe Connect, paiement sur place | ✅ livrée (à valider) |
-| 3 | Fiche élève, historique, stats, catégories et notes, commentaires, plans de progression, tableau de bord | ⏳ à faire |
+| 2 | Réservation élèves, lien public, annulation, liste d'attente, rappels email, Stripe Connect, paiement sur place | ✅ livrée |
+| 3 | Fiche élève, historique, stats, catégories et notes, commentaires, plans de progression, tableau de bord | ✅ livrée (à valider) |
 | 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ⏳ à faire |
 | 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ⏳ à faire |
 | 6 | Instagram et terrains : visuels, publication, notification des clubs, assistance Playtomic | ⏳ à faire |
@@ -54,6 +54,23 @@
 - [ ] Synchro temps réel PC ↔ téléphone (Supabase Realtime) — reportée : l'app recharge à chaque ouverture d'écran, à brancher avec le déploiement Supabase
 - [ ] Rappels WhatsApp — phase 5
 
+## Phase 3 : détail
+
+- [x] Fiche élève : niveau (0–7), main, côté, objectifs, notes privées, contact (appel, WhatsApp si accord, email)
+- [x] Historique : cours passés et à venir, centre, séance, présence, paiement
+- [x] Statistiques : cours faits, cours / mois, ancienneté, payé, reste dû, taux d'annulation + absences, graphique des 12 derniers mois
+- [x] Catégories travaillées personnalisables (12 par défaut), notes 1 à 5 par cours
+- [x] Compte rendu après le cours : commentaire, lien d'exercice, privé ou partagé (email à l'élève quand il est partagé)
+- [x] Progression par catégorie : radar (maintenant / au début) et mini-courbe mensuelle par catégorie
+- [x] Plan de progression (séances prévues, catégories, cochées une fois faites) et objectifs avec échéance
+- [x] Espace élève : retours partagés, radar, plan et objectifs ; page « Ma réservation » avec le retour du coach
+- [x] Tableau de bord : encaissé / à encaisser / prévu (semaine, mois, par centre), remplissage des créneaux, élèves actifs, élèves à relancer avec message proposé, cours du jour, terrains à réserver
+- [x] Consultation hors ligne : agenda, fiches élèves et tableau de bord gardés 24 h sur l'appareil (effacés à la déconnexion)
+- [x] Données de démo : comptes rendus sur 3 mois avec progression, plans, objectifs, 2 élèves à relancer
+- [ ] Commentaire dicté à la voix, transcrit et rangé par l'IA — phase 4 (chat IA)
+- [ ] Conseils envoyés sur WhatsApp — phase 5
+- [ ] Packs de cours, factures PDF, export comptable — à placer (non listés dans les phases ; proposition : avec la phase 8)
+
 ## Parité des plateformes
 
 | Fonction | iOS | Android | Web |
@@ -70,6 +87,11 @@
 | Ma réservation : payer, .ics, annuler | ✅ code | ✅ code | ✅ testé e2e |
 | Paiements coach, encaissement sur place | ✅ code | ✅ code | ✅ testé e2e (lien + Stripe) |
 | Espace élève | ✅ code | ✅ code | ✅ code (testé côté API) |
+| Fiche élève, stats, graphiques | ✅ code (react-native-svg) | ✅ code | ✅ testé e2e (PC + mobile) |
+| Compte rendu noté, partage | ✅ code | ✅ code | ✅ testé e2e |
+| Plan, objectifs, ajout d'élève | ✅ code | ✅ code | ✅ testé e2e |
+| Tableau de bord | ✅ code | ✅ code | ✅ testé e2e |
+| Consultation hors ligne | ✅ AsyncStorage | ✅ AsyncStorage | ✅ localStorage |
 | Mode sombre | ✅ | ✅ | ✅ |
 
 « code » = même code partagé, compilé pour la plateforme, pas encore vérifié sur un vrai appareil. À faire avant validation : un passage sur un iPhone et un Android via Expo Go ou un build de développement.
