@@ -151,6 +151,17 @@ export function publicRoutes(deps: Deps) {
     const d = await byToken(c.req.param("token"));
     const now = new Date().toISOString();
     const terms = cancellationTerms(d.startsAt, now, d.cancelFreeHours);
+    const note = await asSystem(deps.sql, async (tx) => {
+      const [n] = await tx`
+        select n.comment, n.tip_url, n.shared_at,
+               coalesce(json_agg(json_build_object('category', sc.name, 'rating', r.rating) order by sc.position)
+                        filter (where r.note_id is not null), '[]') as ratings
+        from lesson_notes n left join lesson_note_ratings r on r.note_id = n.id
+        left join skill_categories sc on sc.id = r.category_id
+        where n.lesson_id = ${d.lessonId} and n.student_id = ${d.studentId} and n.visibility = 'shared'
+        group by n.id`;
+      return n ?? null;
+    });
     return c.json({
       id: d.bookingId,
       coach: { name: d.coachName, slug: d.coachSlug, timezone: d.timezone },
@@ -162,6 +173,7 @@ export function publicRoutes(deps: Deps) {
       priceCents: d.priceCents,
       holdExpiresAt: d.holdExpiresAt,
       lateCancel: d.lateCancel,
+      coachNote: note,
       cancellation: {
         possible: (d.status === "booked" || d.status === "pending_payment") && d.startsAt > now,
         free: terms.free || d.status === "pending_payment",

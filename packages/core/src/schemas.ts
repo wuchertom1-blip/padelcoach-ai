@@ -129,3 +129,76 @@ export const waitlistInputSchema = z.object({
   student: studentContactSchema,
   consent: z.literal(true, { message: "Accord requis" }),
 });
+
+// ---- Phase 3: coaching follow-up
+
+export const skillCategoryInputSchema = z.object({ name: z.string().trim().min(1).max(40) });
+
+export const lessonNoteInputSchema = z.object({
+  comment: z.string().max(5000).default(""),
+  visibility: z.enum(["private", "shared"]).default("private"),
+  tipUrl: z.string().trim().url().regex(/^https?:\/\//, "Lien http(s) uniquement").nullable().default(null),
+  ratings: z
+    .array(z.object({ categoryId: z.string().uuid(), rating: z.number().int().min(1).max(5) }))
+    .max(30)
+    .default([])
+    .refine((rs) => new Set(rs.map((r) => r.categoryId)).size === rs.length, { message: "Catégorie en double" }),
+});
+export type LessonNoteInput = z.infer<typeof lessonNoteInputSchema>;
+
+export const studentInputSchema = z.object({
+  firstName: z.string().trim().min(1).max(60),
+  lastName: z.string().trim().max(60).default(""),
+  email: z.string().trim().toLowerCase().email().nullable().default(null),
+  phone: z.string().trim().regex(/^\+?[0-9 .-]{8,20}$/, "Numéro invalide").nullable().default(null),
+  level: z.number().min(0).max(7).multipleOf(0.5).nullable().default(null),
+  dominantHand: z.enum(["right", "left"]).nullable().default(null),
+  side: z.enum(["drive", "backhand", "both"]).nullable().default(null),
+  goals: z.string().max(2000).default(""),
+  privateNotes: z.string().max(5000).default(""),
+});
+export type StudentInput = z.infer<typeof studentInputSchema>;
+
+export const trainingPlanInputSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  shared: z.boolean().default(true),
+  sessions: z
+    .array(z.object({ title: z.string().trim().min(1).max(120), categoryIds: z.array(z.string().uuid()).max(12).default([]) }))
+    .max(30)
+    .default([]),
+});
+
+export const plannedSessionPatchSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  categoryIds: z.array(z.string().uuid()).max(12).optional(),
+  position: z.number().int().min(0).max(100).optional(),
+  done: z.boolean().optional(),
+  lessonId: z.string().uuid().nullable().optional(),
+});
+
+export const goalInputSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  dueDate: ymd.nullable().default(null),
+  shared: z.boolean().default(true),
+});
+
+export const goalPatchSchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  dueDate: ymd.nullable().optional(),
+  shared: z.boolean().optional(),
+  achieved: z.boolean().optional(),
+});
+
+/** Partial update: no defaults, so a missing field is left unchanged. */
+export const studentPatchSchema = z.object({
+  firstName: z.string().trim().min(1).max(60).optional(),
+  lastName: z.string().trim().max(60).optional(),
+  email: z.string().trim().toLowerCase().email().nullable().optional(),
+  phone: z.string().trim().regex(/^\+?[0-9 .-]{8,20}$/, "Numéro invalide").nullable().optional(),
+  level: z.number().min(0).max(7).multipleOf(0.5).nullable().optional(),
+  dominantHand: z.enum(["right", "left"]).nullable().optional(),
+  side: z.enum(["drive", "backhand", "both"]).nullable().optional(),
+  goals: z.string().max(2000).optional(),
+  privateNotes: z.string().max(5000).optional(),
+  archived: z.boolean().optional(),
+});
