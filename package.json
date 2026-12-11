@@ -13,7 +13,7 @@
     "dev:app": "pnpm --filter @padelcoach/app start",
     "db:migrate": "pnpm --filter @padelcoach/api db:migrate",
     "db:seed": "pnpm --filter @padelcoach/api db:seed",
-    "e2e": "pnpm --filter @padelcoach/e2e test",
+    "e2e": "pnpm --filter @padelcoach/e2e e2e",
     "build:web": "pnpm --filter @padelcoach/app build:web"
   },
   "devDependencies": {
