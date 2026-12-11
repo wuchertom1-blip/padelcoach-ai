@@ -646,6 +646,25 @@ export interface CustomAgentDto extends CustomAgentInput {
   updatedAt: string;
 }
 
+export interface BillingStatusDto {
+  status: "trialing" | "active" | "past_due" | "canceled" | "incomplete" | "unpaid" | "paused";
+  trialEndsAt: string;
+  trialDaysLeft: number;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  hasSubscription: boolean;
+  access: "full" | "read_only";
+  priceLabel: string;
+}
+
+export interface OnboardingDto {
+  steps: { key: string; done: boolean; href: string; optional: boolean }[];
+  bookingUrl: string;
+  progress: number;
+  done: boolean;
+  dismissed: boolean;
+}
+
 export interface InstagramStatusDto {
   connected: boolean;
   username: string | null;
@@ -948,6 +967,12 @@ export function createApiClient(opts: ApiClientOptions) {
     createCustomAgent: (input: Partial<CustomAgentInput> & { templateKey?: string | null }) => request<CustomAgentDto>("POST", "/v1/agents", input),
     updateCustomAgent: (id: string, input: Partial<CustomAgentInput>) => request<CustomAgentDto>("PATCH", `/v1/agents/${id}`, input),
     deleteCustomAgent: (id: string) => request<void>("DELETE", `/v1/agents/${id}`),
+
+    billing: () => request<BillingStatusDto>("GET", "/v1/billing"),
+    billingCheckout: () => request<{ url: string }>("POST", "/v1/billing/checkout"),
+    billingPortal: () => request<{ url: string }>("POST", "/v1/billing/portal"),
+    onboarding: () => request<OnboardingDto>("GET", "/v1/onboarding"),
+    dismissOnboarding: () => request<{ ok: true }>("POST", "/v1/onboarding/dismiss"),
 
     instagram: () => request<InstagramStatusDto>("GET", "/v1/instagram"),
     connectInstagram: () => request<{ connected?: true; url?: string }>("POST", "/v1/instagram/connect"),

@@ -2,7 +2,7 @@
 
 Assistant IA et application pour coachs de padel indépendants : agenda multi-clubs, réservation par les élèves, paiements, suivi pédagogique, et un chat IA qui peut tout faire à la place des écrans.
 
-**État : Phase 1 (cœur coach).** Voir [ROADMAP.md](ROADMAP.md) et [DECISIONS.md](DECISIONS.md).
+**État : phases 0 à 8 livrées (la 8 est à valider).** Voir [ROADMAP.md](ROADMAP.md) et [DECISIONS.md](DECISIONS.md).
 
 | Agenda (PC) | Agenda (téléphone) |
 | --- | --- |
@@ -107,6 +107,13 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 - **Menu → Mes agents** : agents personnalisés (modèles ou sur mesure). Ceux « pour moi » apparaissent dans le chat IA ; celui « pour mes élèves » répond sur WhatsApp.
 - Modèle WhatsApp supplémentaire : `message_du_coach` (messages automatiques hors fenêtre de 24 h).
 
+### Abonnement, landing et stores (phase 8)
+
+- Bac à sable par défaut (`BILLING_PROVIDER=fake`) : **Menu → Abonnement** ouvre une page de paiement factice.
+- En vrai : dans le compte Stripe de la plateforme, créer un produit et un prix mensuel → `STRIPE_BILLING_PRICE_ID`, puis un webhook vers `${API_PUBLIC_URL}/webhooks/stripe-billing` (événements `customer.subscription.created`, `.updated`, `.deleted`) → `STRIPE_BILLING_WEBHOOK_SECRET`, et `BILLING_PROVIDER=stripe`. Activer le portail client dans Stripe.
+- Landing : `apps/landing` (HTML statique). Déploiement GitHub Pages par `.github/workflows/landing.yml`, activé quand la variable de dépôt `PAGES_ENABLED` vaut `true` (ou à la main).
+- Stores : voir [docs/stores.md](docs/stores.md) (règles Apple / Google, étapes EAS) et [docs/store/fiche-fr.md](docs/store/fiche-fr.md).
+
 ## Variables d'environnement
 
 | Variable | Où | Rôle |
@@ -124,6 +131,8 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 | `INSTAGRAM_PROVIDER` | API | Instagram (`fake` = bac à sable, `instagram` = Graph API, utilise `META_APP_ID` / `META_APP_SECRET`). |
 | `WHATSAPP_PROVIDER`, `META_APP_ID`, `META_APP_SECRET`, `META_SIGNUP_CONFIG_ID`, `WHATSAPP_VERIFY_TOKEN`, `META_GRAPH_VERSION` | API | WhatsApp (`fake` = bac à sable, `whatsapp` = Cloud API). |
 | `SPEECH_PROVIDER`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | API | Transcription des vocaux et réponses vocales. |
+| `BILLING_PROVIDER`, `STRIPE_BILLING_PRICE_ID`, `STRIPE_BILLING_WEBHOOK_SECRET` | API | Abonnement des coachs (`fake` = bac à sable, `stripe` = Stripe Billing). |
+| `PLAN_PRICE_LABEL`, `TRIAL_DAYS`, `BILLING_GRACE_DAYS` | API | Prix affiché (29 € / mois), durée de l'essai (14 j), délai avant lecture seule (7 j). |
 | `EXPO_PUBLIC_APP_URL` | App | Adresse publique de l'app, pour le lien de réservation affiché au coach. |
 | `EXPO_PUBLIC_*` | App | Publiques, incluses dans l'app. Aucun secret. |
 
@@ -149,6 +158,8 @@ pnpm build:web && pnpm e2e      # Playwright, PC et téléphone, sur une base pa
 - **api** (phase 6) : visuels story et post servis en PNG public, story en attente puis publiée une seule fois, règle de post récurrente, modes de terrain (fourni, club prévenu par email avec confirmation en un clic, Playtomic), alerte unique au coach, lien falsifié refusé, agent Communication (story avec image puis publication après validation, annonce WhatsApp hebdomadaire créée puis défaite).
 - **core** (phase 7) : conditions, variables des messages, modèles valides, outils des agents selon le canal.
 - **api** (phase 7) : compte rendu envoyé une seule fois et seulement si partagé, relance proposée puis envoyée par modèle WhatsApp, avis au 3e cours avec le lien du coach, récap à l'heure choisie, automatisation créée et mise en pause depuis le chat, agent perso limité à ses outils, agent WhatsApp (ton et consignes, un seul actif).
+- **api** (phase 8) : essai à la création, abonnement par le bac à sable puis webhook, lecture seule après l'essai (402 en écriture, lecture permise), champs d'abonnement non modifiables par le coach, démarrage guidé.
+- **e2e** : abonnement (essai puis souscription en bac à sable), démarrage guidé.
 - **e2e** : automatisations (modèle ajouté, pause), agent créé depuis un modèle et utilisé dans le chat.
 - **e2e** : Instagram (visuel généré et story publiée), terrains à réserver au tableau de bord.
 - **e2e** : WhatsApp (brouillon validé, réservation d'un numéro inconnu, style affiché, groupe créé avec son lien).

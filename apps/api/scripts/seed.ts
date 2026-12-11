@@ -60,7 +60,8 @@ export async function seed(url: string): Promise<void> {
                 -- Sandbox account: works with PAYMENT_PROVIDER=fake only. With real Stripe, onboard from the app.
                 ${process.env.PAYMENT_PROVIDER === "stripe" ? null : "acct_fake_demo"}, ${process.env.PAYMENT_PROVIDER !== "stripe"}) returning id`;
       const coachId = coach!.id as string;
-      await tx`update coaches set instagram_caption = '#padel #lyon #coursdepadel' where id = ${coachId}`;
+      await tx`update coaches set instagram_caption = '#padel #lyon #coursdepadel', subscription_status = 'active',
+        billing_customer_id = 'cus_demo', billing_subscription_id = 'sub_demo', current_period_end = now() + interval '20 days' where id = ${coachId}`;
 
       const [lyon] = await tx`
         insert into centers (coach_id, name, address, court_count, color, booking_platform, contact_email, contact_whatsapp, payment_rule, court_mode)

@@ -11,8 +11,8 @@
 | 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ✅ livrée |
 | 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ✅ livrée |
 | 6 | Instagram et terrains : visuels, publication, notification des clubs, assistance Playtomic | ✅ livrée |
-| 7 | Agents personnalisés, moteur d'automatisations | ✅ livrée (à valider) |
-| 8 | SaaS : abonnement coach, onboarding, landing, publication stores | ⏳ à faire |
+| 7 | Agents personnalisés, moteur d'automatisations | ✅ livrée |
+| 8 | SaaS : abonnement coach, onboarding, landing, publication stores | ✅ livrée (à valider) |
 
 ## Phase 1 : détail
 
@@ -131,6 +131,19 @@
 - [x] Validation optionnelle de chaque envoi, journal des envois, chaque événement traité une seule fois (clé unique)
 - [ ] Agent sur les messages Instagram (DM) — réglage prêt, branchement après l'accès Meta « instagram_manage_messages »
 
+## Phase 8 : détail
+
+- [x] Abonnement coach (Stripe Billing, compte de la plateforme) : 14 jours d'essai sans carte, puis 29 € / mois (prix à confirmer), portail Stripe pour la carte, les factures et la résiliation ; bac à sable sans compte
+- [x] Fin d'essai ou impayé : 7 jours de grâce, puis lecture seule (tout reste consultable, rien ne se perd) jusqu'à l'abonnement
+- [x] Les champs d'abonnement ne sont modifiables que par le serveur (droits Postgres par colonne)
+- [x] Démarrage guidé calculé sur les vraies données : centre, séance, dispos, paiements, lien partagé, puis Google Agenda et WhatsApp en option
+- [x] Landing page (offre, fonctions, prix, FAQ) et page de confidentialité (brouillon à faire relire), déploiement GitHub Pages prêt
+- [x] Config stores : `eas.json` (dev, preview, production), permissions, fiche App Store / Play Store en français, guide `docs/stores.md`
+- [x] iOS et Android : pas d'achat dans l'app, l'écran Abonnement montre seulement l'état (règles Apple 3.1.1 / 3.1.3 et Google Play)
+- [ ] Builds et envoi aux stores — comptes Apple Developer, Google Play Console et Expo à créer par Tom
+- [ ] Notifications push au coach — avec les builds de dev
+- [ ] Packs de cours, factures PDF
+
 ## Parité des plateformes
 
 | Fonction | iOS | Android | Web |
@@ -166,6 +179,8 @@
 | Terrains à réserver, bouton Playtomic | ✅ code (ouvre l'app Playtomic si installée) | ✅ code | ✅ testé e2e |
 | Automatisations, journal, validation | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
 | Agents personnalisés, choix dans le chat | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
+| Abonnement : essai, souscription, portail | ✅ état seulement (pas d'achat dans l'app) | ✅ état seulement | ✅ testé e2e (bac à sable) |
+| Démarrage guidé | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
 | Mode sombre | ✅ | ✅ | ✅ |
 
 « code » = même code partagé, compilé pour la plateforme, pas encore vérifié sur un vrai appareil. À faire avant validation : un passage sur un iPhone et un Android via Expo Go ou un build de développement.

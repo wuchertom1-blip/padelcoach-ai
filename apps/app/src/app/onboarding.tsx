@@ -23,7 +23,10 @@ export default function Onboarding() {
   const [slug, setSlug] = useState("");
   const create = useMutation({
     mutationFn: () => api.createCoach({ displayName: name.trim(), slug: slug || slugify(name) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["me"] });
+      router.replace("/getting-started" as never);
+    },
   });
   return (
     <Screen testID="onboarding-screen">

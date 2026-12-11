@@ -18,6 +18,9 @@ import { integrationRoutes, publicIntegrationRoutes } from "./routes/integration
 import { sessionTypeRoutes } from "./routes/session-types.js";
 import { studentRoutes } from "./routes/students.js";
 import { automationRoutes } from "./routes/automations.js";
+import { billingPublicRoutes, billingRoutes } from "./routes/billing.js";
+import { onboardingRoutes } from "./routes/onboarding.js";
+import { billingStatus } from "./services/billing.js";
 import { dbPersona } from "./services/agents.js";
 import { instagramPublicRoutes, instagramRoutes } from "./routes/instagram.js";
 import { whatsappRoutes, whatsappWebhookRoutes } from "./routes/whatsapp.js";
@@ -76,6 +79,7 @@ export function createApp(deps: Deps, extra: { persona?: InboundOptions["persona
   app.route("/", paymentPublicRoutes(deps));
   app.route("/", whatsappWebhookRoutes(deps, inbound));
   app.route("/", instagramPublicRoutes(deps));
+  app.route("/", billingPublicRoutes(deps));
 
   const v1 = new Hono<AppEnv>();
   v1.use("*", authMiddleware(deps.env));
@@ -92,6 +96,16 @@ export function createApp(deps: Deps, extra: { persona?: InboundOptions["persona
     });
     if (!coachId) throw new HTTPException(403, { message: "Aucun espace coach : termine l'inscription" });
     c.set("coachId", coachId);
+    return next();
+  });
+  v1.route("/", billingRoutes(deps));
+  v1.route("/", onboardingRoutes(deps));
+  // Trial over without a subscription (or unpaid past the grace period): the space stays readable, nothing can change.
+  v1.use("*", async (c, next) => {
+    if (c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS") return next();
+    if ((await billingStatus(deps, c.get("coachId"))).access === "read_only") {
+      throw new HTTPException(402, { message: "Ton essai gratuit est terminé : abonne-toi pour continuer (Menu → Abonnement)." });
+    }
     return next();
   });
   v1.route("/", coachRoutes(deps));

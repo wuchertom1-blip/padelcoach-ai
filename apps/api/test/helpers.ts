@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import {
+  FakeBillingProvider,
   FakeCalendarProvider,
   FakeEmailProvider,
   FakeLlmProvider,
@@ -32,7 +33,8 @@ export function setupTestApp() {
   const messaging = new FakeMessagingProvider();
   const speech = new FakeSpeechProvider();
   const social = new FakeSocialProvider();
-  const deps: Deps = { env, sql, calendar, payments, email, llm, messaging, speech, social };
+  const billing = new FakeBillingProvider();
+  const deps: Deps = { env, sql, calendar, payments, email, llm, messaging, speech, social, billing };
   const app = createApp(deps);
 
   /** Creates an auth user (+ profile through the trigger), optionally with a coach space. */
@@ -74,5 +76,5 @@ export function setupTestApp() {
     return { status: res.status, body: parsed, headers: res.headers };
   };
 
-  return { app, sql, calendar, payments, email, llm, messaging, speech, social, deps, createUser, pub, close: () => sql.end() };
+  return { app, sql, calendar, payments, email, llm, messaging, speech, social, billing, deps, createUser, pub, close: () => sql.end() };
 }

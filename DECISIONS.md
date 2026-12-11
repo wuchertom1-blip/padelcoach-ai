@@ -76,3 +76,9 @@ Choix pris sans validation explicite, comme demandé (« prends la décision la 
 | 2026-12-11 | Messages automatiques | WhatsApp si l'élève a accepté et que le numéro est connecté (modèle `message_du_coach` hors fenêtre de 24 h), sinon email | Respect des règles WhatsApp et du consentement ; aucun élève sans canal. |
 | 2026-12-11 | Agents personnalisés | Un agent parle soit au coach (outils coach), soit aux élèves (outils élèves), jamais les deux ; ses consignes passent après les règles de sécurité | Empêche qu'une consigne donne à un élève l'accès aux outils du coach. |
 | 2026-12-11 | Actions sensibles | Créer depuis le chat une automatisation qui écrit aux élèves sans validation est une action sensible (toujours confirmée) | Même règle que les messages directs aux élèves. |
+| 2026-12-11 | Abonnement coach | Stripe Billing sur le compte de la plateforme, 29 € / mois (à confirmer), essai de 14 jours géré par l'app sans carte | Un seul fournisseur de paiement ; pas de carte demandée pour essayer. |
+| 2026-12-11 | Achat sur iOS / Android | L'abonnement se prend sur le web ; l'app native montre seulement l'état, sans prix, bouton ni lien | Règles Apple 3.1.1 / 3.1.3(b) et Google Play : évite le refus et la commission de 15–30 %. |
+| 2026-12-11 | Fin d'essai ou impayé | 7 jours de grâce puis lecture seule (402 sur les écritures), aucune donnée supprimée | Le coach ne perd jamais ses données ni l'accès à ses élèves. |
+| 2026-12-11 | Champs d'abonnement | Droits Postgres par colonne : le coach ne peut pas modifier son statut d'abonnement, même par SQL direct sous RLS | Défense en profondeur en plus de l'API. |
+| 2026-12-11 | Landing | Page statique sur GitHub Pages, activée par une variable de dépôt | Gratuit, sans serveur ; rien n'est publié sans l'accord de Tom. |
+| 2026-12-11 | Builds stores | EAS Build et EAS Submit (profils development, preview, production) | Outil officiel d'Expo ; pas besoin de Mac pour iOS. |

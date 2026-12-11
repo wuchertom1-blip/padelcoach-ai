@@ -53,6 +53,15 @@ const envSchema = z.object({
   META_GRAPH_VERSION: z.string().default("v26.0"),
   /** "fake" = sandbox (nothing is published). "instagram" = Instagram Graph API (uses META_APP_ID / META_APP_SECRET). */
   INSTAGRAM_PROVIDER: z.enum(["instagram", "fake"]).default("fake"),
+  /** The coach's own subscription (Stripe Billing on the platform account). */
+  BILLING_PROVIDER: z.enum(["stripe", "fake"]).default("fake"),
+  STRIPE_BILLING_PRICE_ID: z.string().optional(),
+  STRIPE_BILLING_WEBHOOK_SECRET: z.string().optional(),
+  /** Shown in the app and on the landing page. */
+  PLAN_PRICE_LABEL: z.string().default("29 € / mois"),
+  TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(14),
+  /** Days of read-only grace after a failed payment before writes are blocked. */
+  BILLING_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(7),
   /** Voice notes: "fake" reads the audio as text (sandbox). */
   SPEECH_PROVIDER: z.enum(["elevenlabs", "fake"]).default("fake"),
   ELEVENLABS_API_KEY: z.string().optional(),
@@ -80,6 +89,9 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   }
   if (env.WHATSAPP_PROVIDER === "whatsapp" && (!env.META_APP_SECRET || !env.WHATSAPP_VERIFY_TOKEN)) {
     throw new Error("WHATSAPP_PROVIDER=whatsapp needs META_APP_SECRET and WHATSAPP_VERIFY_TOKEN");
+  }
+  if (env.BILLING_PROVIDER === "stripe" && (!env.STRIPE_SECRET_KEY || !env.STRIPE_BILLING_PRICE_ID || !env.STRIPE_BILLING_WEBHOOK_SECRET)) {
+    throw new Error("BILLING_PROVIDER=stripe needs STRIPE_SECRET_KEY, STRIPE_BILLING_PRICE_ID and STRIPE_BILLING_WEBHOOK_SECRET");
   }
   if (env.INSTAGRAM_PROVIDER === "instagram" && (!env.META_APP_ID || !env.META_APP_SECRET)) {
     throw new Error("INSTAGRAM_PROVIDER=instagram needs META_APP_ID and META_APP_SECRET");

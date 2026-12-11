@@ -10,7 +10,9 @@ import {
   FakeSocialProvider,
   InstagramGraphProvider,
   FakeEmailProvider,
+  FakeBillingProvider,
   FakePaymentProvider,
+  StripeBillingProvider,
   GoogleCalendarProvider,
   ResendEmailProvider,
   StripeProvider,
@@ -41,13 +43,17 @@ const speech =
   env.SPEECH_PROVIDER === "elevenlabs" ? new ElevenLabsSpeechProvider(env.ELEVENLABS_API_KEY!, env.ELEVENLABS_VOICE_ID) : new FakeSpeechProvider();
 const social =
   env.INSTAGRAM_PROVIDER === "instagram" ? new InstagramGraphProvider(env.META_APP_ID!, env.META_APP_SECRET!, env.META_GRAPH_VERSION) : new FakeSocialProvider();
+const billing =
+  env.BILLING_PROVIDER === "stripe"
+    ? new StripeBillingProvider(env.STRIPE_SECRET_KEY!, env.STRIPE_BILLING_PRICE_ID!, env.STRIPE_BILLING_WEBHOOK_SECRET!)
+    : new FakeBillingProvider(`${env.API_PUBLIC_URL}/dev/billing`);
 const sql = createSql(env.DATABASE_URL);
-const deps = { env, sql, calendar, payments, email, llm, messaging, speech, social };
+const deps = { env, sql, calendar, payments, email, llm, messaging, speech, social, billing };
 const app = createApp(deps);
 if (env.JOBS_INTERVAL_SECONDS > 0) startJobLoop(deps, env.JOBS_INTERVAL_SECONDS);
 
 serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   console.log(
-    `PadelCoach API on http://localhost:${info.port} (auth=${env.AUTH_MODE}, calendar=${calendar.id}, payments=${payments.id}, email=${email.id}, llm=${llm.id}, whatsapp=${messaging.id}, speech=${speech.id}, instagram=${social.id}, jobs=${env.JOBS_INTERVAL_SECONDS || "cron"})`,
+    `PadelCoach API on http://localhost:${info.port} (auth=${env.AUTH_MODE}, calendar=${calendar.id}, payments=${payments.id}, email=${email.id}, llm=${llm.id}, whatsapp=${messaging.id}, speech=${speech.id}, instagram=${social.id}, billing=${billing.id}, jobs=${env.JOBS_INTERVAL_SECONDS || "cron"})`,
   );
 });
