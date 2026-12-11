@@ -9,8 +9,8 @@
 | 2 | Réservation élèves, lien public, annulation, liste d'attente, rappels email, Stripe Connect, paiement sur place | ✅ livrée |
 | 3 | Fiche élève, historique, stats, catégories et notes, commentaires, plans de progression, tableau de bord | ✅ livrée |
 | 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ✅ livrée |
-| 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ✅ livrée (à valider) |
-| 6 | Instagram et terrains : visuels, publication, notification des clubs, assistance Playtomic | ⏳ à faire |
+| 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ✅ livrée |
+| 6 | Instagram et terrains : visuels, publication, notification des clubs, assistance Playtomic | ✅ livrée (à valider) |
 | 7 | Agents personnalisés, moteur d'automatisations | ⏳ à faire |
 | 8 | SaaS : abonnement coach, onboarding, landing, publication stores | ⏳ à faire |
 
@@ -107,6 +107,19 @@
 - [ ] Notifications push au coach (escalade, brouillon) — avec les builds stores (phase 8) ; par email en attendant
 - [ ] Réponse aux appels WhatsApp (Calling API) — plus tard, comme prévu au cahier des charges
 
+## Phase 6 : détail
+
+- [x] Visuels des créneaux libres aux couleurs du coach : story 1080×1920 et post 1080×1350, générés côté serveur (Satori + resvg, police Inter), servis à une URL publique (Instagram télécharge l'image)
+- [x] Connexion Instagram (compte professionnel relié à une page Facebook, OAuth Meta), bac à sable sans compte
+- [x] Publication story / post (API Instagram Graph : conteneur, attente `FINISHED`, `media_publish`) : tout de suite, en attente de validation, ou chaque semaine avec les mêmes règles que WhatsApp (avec ou sans validation)
+- [x] Couleur principale et hashtags du coach ajoutés aux posts
+- [x] Terrains par centre : fourni par le club (rien à faire), le club réserve (email + WhatsApp avec lien « terrain réservé » en un clic, signé, valable 21 jours, numéro de terrain facultatif), je réserve sur Playtomic (bouton qui ouvre le club, tâche « terrain à réserver » jusqu'à confirmation)
+- [x] Interface `CourtBookingProvider` prête pour une API partenaire (Playtomic Connect ou logiciel du club) ; aucune automatisation non officielle de Playtomic
+- [x] Alerte au coach X heures avant un cours dont le terrain n'est pas confirmé (24 h par défaut, réglable par centre), une seule fois
+- [x] Agent Communication dans le chat : `generate_slots_visual`, `publish_instagram` (toujours à valider), `schedule_whatsapp_broadcast` (maintenant ou chaque semaine) ; « Publie mes créneaux libres de la semaine en story Instagram » montre l'image puis publie après validation
+- [ ] Réservation automatique du terrain par API — dès qu'un club ou Playtomic donne un accès partenaire
+- [ ] Publication de carrousels et de Reels — pas demandé pour la V1
+
 ## Parité des plateformes
 
 | Fonction | iOS | Android | Web |
@@ -137,6 +150,9 @@
 | WhatsApp : connexion Meta (Embedded Signup) | — (depuis le PC) | — (depuis le PC) | ✅ code (SDK Facebook) |
 | WhatsApp : import d'un export (.txt / .zip) | ✅ expo-document-picker | ✅ expo-document-picker | ✅ sélecteur de fichier |
 | WhatsApp : groupes, annonces, style | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
+| Instagram : visuel, publication, règles | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
+| Instagram : connexion Meta | ✅ navigateur | ✅ navigateur | ✅ redirection |
+| Terrains à réserver, bouton Playtomic | ✅ code (ouvre l'app Playtomic si installée) | ✅ code | ✅ testé e2e |
 | Mode sombre | ✅ | ✅ | ✅ |
 
 « code » = même code partagé, compilé pour la plateforme, pas encore vérifié sur un vrai appareil. À faire avant validation : un passage sur un iPhone et un Android via Expo Go ou un build de développement.

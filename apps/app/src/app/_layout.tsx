@@ -63,6 +63,7 @@ function RootNavigator() {
         <Stack.Screen name="ai-journal" options={{ title: t("journal.title") }} />
         <Stack.Screen name="whatsapp/index" options={{ title: t("whatsapp.title") }} />
         <Stack.Screen name="whatsapp/[id]" options={{ title: t("whatsapp.title") }} />
+        <Stack.Screen name="instagram" options={{ title: t("instagram.title") }} />
         <Stack.Screen name="students/[id]" options={{ title: t("students.title") }} />
         <Stack.Screen name="students/edit/[id]" options={{ presentation: "modal", title: t("students.edit") }} />
         <Stack.Screen name="report/[lessonId]/[studentId]" options={{ presentation: "modal", title: t("report.title") }} />

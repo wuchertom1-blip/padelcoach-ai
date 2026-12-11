@@ -432,9 +432,10 @@ export type AiCard =
     }
   | { type: "chart"; title: string; unit: string; points: { label: string; value: number }[] }
   | { type: "payments"; totalCents: number; items: { bookingId: string; studentName: string; amountCents: number; startsAt: string; sessionName: string }[] }
-  | { type: "export"; from: string; to: string; rows: number; totalCents: number };
+  | { type: "export"; from: string; to: string; rows: number; totalCents: number }
+  | { type: "image"; url: string; format: "story" | "post"; caption: string; count: number };
 
-export type AiAgent = "orchestrator" | "planning" | "coach" | "admin";
+export type AiAgent = "orchestrator" | "planning" | "coach" | "admin" | "communication" | "custom";
 
 export interface AiMessageDto {
   id: string;
@@ -612,6 +613,34 @@ export interface WaGroupDto {
   centerId: string | null;
   centerName: string | null;
   createdAt: string;
+}
+
+export interface InstagramStatusDto {
+  connected: boolean;
+  username: string | null;
+  pageName: string | null;
+  sandbox: boolean;
+  brandColor: string;
+  caption: string;
+}
+
+export interface SlotsVisualDto {
+  id: string;
+  url: string;
+  caption: string;
+  count: number;
+}
+
+export interface CourtTaskDto {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  courtStatus: "to_book" | "requested";
+  courtMode: "club_provided" | "notify_club" | "playtomic_assist" | "api";
+  centerId: string;
+  centerName: string;
+  requestedAt: string | null;
+  playtomicUrl: string;
 }
 
 export interface BroadcastRuleDto {
@@ -870,6 +899,18 @@ export function createApiClient(opts: ApiClientOptions) {
       request<{ text: string | null; count: number }>("POST", "/v1/broadcasts/preview", input),
     sendBroadcast: (id: string, text?: string) => request<BroadcastDto>("POST", `/v1/broadcasts/${id}/send`, { text }),
     cancelBroadcast: (id: string) => request<{ ok: true }>("POST", `/v1/broadcasts/${id}/cancel`),
+
+    instagram: () => request<InstagramStatusDto>("GET", "/v1/instagram"),
+    connectInstagram: () => request<{ connected?: true; url?: string }>("POST", "/v1/instagram/connect"),
+    disconnectInstagram: () => request<void>("DELETE", "/v1/instagram/connect"),
+    instagramSettings: (input: { brandColor?: string; caption?: string }) => request<{ ok: true }>("PATCH", "/v1/instagram/settings", input),
+    slotsVisual: (input: { format: "story" | "post"; horizonDays?: number; centerId?: string | null }) =>
+      request<SlotsVisualDto>("POST", "/v1/instagram/visual", input),
+    instagramDraft: (input: { format: "story" | "post"; horizonDays?: number; mediaId?: string | null; caption?: string; publishNow?: boolean }) =>
+      request<BroadcastDto>("POST", "/v1/instagram/drafts", input),
+    courtTasks: () => request<CourtTaskDto[]>("GET", "/v1/courts/pending"),
+    setCourt: (lessonId: string, input: { status: "to_book" | "requested" | "booked" | "not_needed"; reference?: string | null }) =>
+      request<{ id: string; courtStatus: string }>("POST", `/v1/lessons/${lessonId}/court`, input),
     waSandbox: (input: { from: string; name?: string; text: string; replyId?: string; replyTitle?: string; voice?: boolean }) =>
       request<{ conversationId: string | null; messages: WaMessageDto[] }>("POST", "/v1/whatsapp/sandbox/inbound", input),
 

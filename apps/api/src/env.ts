@@ -51,6 +51,8 @@ const envSchema = z.object({
   /** Token Meta sends back when verifying the webhook URL (GET hub.challenge). */
   WHATSAPP_VERIFY_TOKEN: z.string().optional(),
   META_GRAPH_VERSION: z.string().default("v26.0"),
+  /** "fake" = sandbox (nothing is published). "instagram" = Instagram Graph API (uses META_APP_ID / META_APP_SECRET). */
+  INSTAGRAM_PROVIDER: z.enum(["instagram", "fake"]).default("fake"),
   /** Voice notes: "fake" reads the audio as text (sandbox). */
   SPEECH_PROVIDER: z.enum(["elevenlabs", "fake"]).default("fake"),
   ELEVENLABS_API_KEY: z.string().optional(),
@@ -78,6 +80,9 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   }
   if (env.WHATSAPP_PROVIDER === "whatsapp" && (!env.META_APP_SECRET || !env.WHATSAPP_VERIFY_TOKEN)) {
     throw new Error("WHATSAPP_PROVIDER=whatsapp needs META_APP_SECRET and WHATSAPP_VERIFY_TOKEN");
+  }
+  if (env.INSTAGRAM_PROVIDER === "instagram" && (!env.META_APP_ID || !env.META_APP_SECRET)) {
+    throw new Error("INSTAGRAM_PROVIDER=instagram needs META_APP_ID and META_APP_SECRET");
   }
   if (env.SPEECH_PROVIDER === "elevenlabs" && !env.ELEVENLABS_API_KEY) {
     throw new Error("SPEECH_PROVIDER=elevenlabs needs ELEVENLABS_API_KEY");

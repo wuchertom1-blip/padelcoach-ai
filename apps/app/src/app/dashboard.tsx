@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Linking, View } from "react-native";
 import { Meter } from "../components/charts";
 import { Badge, Body, Button, Card, ErrorView, H2, Loading, Row, Screen, Segmented } from "../components/ui";
+import { CourtTasks } from "../components/courts/CourtTasks";
 import { useApi } from "../lib/auth";
 import { copy } from "../lib/public";
 import { font, space, useColors } from "../lib/theme";
@@ -152,17 +153,7 @@ export default function DashboardScreen() {
         })}
       </Card>
 
-      <Card>
-        <H2>{t("dashboard.courts")}</H2>
-        {d.courtsToBook.length === 0 ? <Body muted>{t("dashboard.courtsEmpty")}</Body> : null}
-        {d.courtsToBook.map((l) => (
-          <Card key={l.id} onPress={() => router.push(`/lesson/${l.id}` as never)}>
-            <Body>
-              {DateTime.fromISO(l.startsAt).setZone(d.timezone).setLocale("fr").toFormat("ccc d LLL · HH:mm")} · {l.centerName}
-            </Body>
-          </Card>
-        ))}
-      </Card>
+      <CourtTasks zone={d.timezone} />
     </Screen>
   );
 }

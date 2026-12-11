@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info } from "luxon";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Share } from "react-native";
+import { Image, Share } from "react-native";
 import { useApi } from "../../lib/auth";
 import { copy } from "../../lib/public";
 import { Badge, Body, Button, Card, Checkbox, Chip, Empty, ErrorView, Field, H2, Input, Row } from "../ui";
@@ -145,6 +145,7 @@ export function BroadcastQueue({ items, onChange, groupName }: { items: Broadcas
         <Card key={b.id} testID="broadcast-proposed">
           <Badge label={t(`whatsapp.channel.${b.channel}`, { defaultValue: b.channel })} />
           {b.channel === "whatsapp_group" ? <Body muted>{groupName(b.target)}</Body> : null}
+          {b.mediaUrl ? <Image source={{ uri: b.mediaUrl }} style={{ width: 160, height: b.channel === "instagram_story" ? 284 : 200, borderRadius: 10 }} /> : null}
           <Input multiline value={edits[b.id] ?? b.text} onChangeText={(v) => setEdits({ ...edits, [b.id]: v })} style={{ minHeight: 140 }} />
           <Row>
             <Button testID="broadcast-send" title={t("whatsapp.publish")} onPress={() => send.mutate(b)} loading={send.isPending} />

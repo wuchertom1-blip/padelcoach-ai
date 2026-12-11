@@ -59,15 +59,16 @@ export async function seed(url: string): Promise<void> {
                 -- Sandbox account: works with PAYMENT_PROVIDER=fake only. With real Stripe, onboard from the app.
                 ${process.env.PAYMENT_PROVIDER === "stripe" ? null : "acct_fake_demo"}, ${process.env.PAYMENT_PROVIDER !== "stripe"}) returning id`;
       const coachId = coach!.id as string;
+      await tx`update coaches set instagram_caption = '#padel #lyon #coursdepadel' where id = ${coachId}`;
 
       const [lyon] = await tx`
-        insert into centers (coach_id, name, address, court_count, color, booking_platform, contact_email, contact_whatsapp, payment_rule)
+        insert into centers (coach_id, name, address, court_count, color, booking_platform, contact_email, contact_whatsapp, payment_rule, court_mode)
         values (${coachId}, 'Padel Club Lyon', '12 rue du Padel, 69007 Lyon', 6, '#22c55e', 'playtomic',
-                'accueil@padelclub-lyon.example', '+33600000001', 'in_app') returning id`;
+                'accueil@padelclub-lyon.example', '+33600000001', 'in_app', 'playtomic_assist') returning id`;
       const [villeurbanne] = await tx`
-        insert into centers (coach_id, name, address, court_count, color, booking_platform, contact_email, payment_rule)
+        insert into centers (coach_id, name, address, court_count, color, booking_platform, contact_email, payment_rule, court_mode)
         values (${coachId}, 'Urban Padel Villeurbanne', '5 avenue des Sports, 69100 Villeurbanne', 4, '#3b82f6', 'other',
-                'contact@urbanpadel.example', 'on_site') returning id`;
+                'contact@urbanpadel.example', 'on_site', 'notify_club') returning id`;
       const centerIds = [lyon!.id as string, villeurbanne!.id as string];
       for (const [i, id] of centerIds.entries()) {
         for (let n = 1; n <= (i === 0 ? 6 : 4); n++) {

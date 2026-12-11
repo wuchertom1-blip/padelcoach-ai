@@ -13,14 +13,17 @@
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.1",
     "@hono/node-server": "^2.1.11",
     "@padelcoach/core": "workspace:*",
     "@padelcoach/integrations": "workspace:*",
+    "@resvg/resvg-js": "^2.6.2",
     "fflate": "^0.8.4",
     "hono": "^4.13.24",
     "jose": "^6.3.1",
     "luxon": "^3.7.2",
     "postgres": "^3.4.11",
+    "satori": "^0.64.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

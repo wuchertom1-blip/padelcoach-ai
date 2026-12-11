@@ -5,6 +5,7 @@ import {
   FakeLlmProvider,
   FakeMessagingProvider,
   FakePaymentProvider,
+  FakeSocialProvider,
   FakeSpeechProvider,
 } from "@padelcoach/integrations";
 import { createApp } from "../src/app.js";
@@ -30,7 +31,8 @@ export function setupTestApp() {
   const llm = new FakeLlmProvider();
   const messaging = new FakeMessagingProvider();
   const speech = new FakeSpeechProvider();
-  const deps: Deps = { env, sql, calendar, payments, email, llm, messaging, speech };
+  const social = new FakeSocialProvider();
+  const deps: Deps = { env, sql, calendar, payments, email, llm, messaging, speech, social };
   const app = createApp(deps);
 
   /** Creates an auth user (+ profile through the trigger), optionally with a coach space. */
@@ -72,5 +74,5 @@ export function setupTestApp() {
     return { status: res.status, body: parsed, headers: res.headers };
   };
 
-  return { app, sql, calendar, payments, email, llm, messaging, speech, deps, createUser, pub, close: () => sql.end() };
+  return { app, sql, calendar, payments, email, llm, messaging, speech, social, deps, createUser, pub, close: () => sql.end() };
 }
