@@ -17,6 +17,8 @@ import { coachRoutes, meRoutes } from "./routes/coach.js";
 import { integrationRoutes, publicIntegrationRoutes } from "./routes/integrations.js";
 import { sessionTypeRoutes } from "./routes/session-types.js";
 import { studentRoutes } from "./routes/students.js";
+import { whatsappRoutes, whatsappWebhookRoutes } from "./routes/whatsapp.js";
+import type { InboundOptions } from "./services/wa-inbound.js";
 
 const PG_ERRORS: Record<string, [number, string]> = {
   "23P01": [409, "Conflit : ce créneau chevauche un autre cours"],
@@ -39,8 +41,9 @@ function rateLimit(max: number, windowMs: number): MiddlewareHandler {
   };
 }
 
-export function createApp(deps: Deps) {
+export function createApp(deps: Deps, extra: { persona?: InboundOptions["persona"] } = {}) {
   const app = new Hono<AppEnv>();
+  const inbound: InboundOptions = { getApp: () => app, persona: extra.persona };
   const origins = deps.env.CORS_ORIGINS.split(",").map((s) => s.trim());
 
   app.use("*", cors({ origin: origins, allowHeaders: ["authorization", "content-type", "x-coach-id", "x-dev-user-id", "idempotency-key"] }));
@@ -64,9 +67,11 @@ export function createApp(deps: Deps) {
   app.use("/dev/*", rateLimit(60, 60_000));
   app.use("/internal/*", rateLimit(30, 60_000));
   app.use("/v1/ai/chat", rateLimit(30, 60_000));
+  app.use("/v1/whatsapp/sandbox/*", rateLimit(30, 60_000));
   app.route("/", publicIntegrationRoutes(deps));
   app.route("/", publicRoutes(deps));
   app.route("/", paymentPublicRoutes(deps));
+  app.route("/", whatsappWebhookRoutes(deps, inbound));
 
   const v1 = new Hono<AppEnv>();
   v1.use("*", authMiddleware(deps.env));
@@ -95,6 +100,7 @@ export function createApp(deps: Deps) {
   v1.route("/", bookingRoutes(deps));
   v1.route("/", dashboardRoutes(deps));
   v1.route("/", aiRoutes(deps, () => app));
+  v1.route("/", whatsappRoutes(deps, inbound));
 
   app.route("/v1", v1);
   return app;

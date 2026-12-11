@@ -71,7 +71,7 @@ function toolsFor(agent: AgentName): LlmTool[] {
 // ---------------------------------------------------------------------------
 const monthStart = () => `${new Date().toISOString().slice(0, 7)}-01`;
 
-async function recordUsage(deps: Deps, coachId: string, model: string, u: LlmUsage): Promise<void> {
+export async function recordUsage(deps: Deps, coachId: string, model: string, u: LlmUsage): Promise<void> {
   const cost = llmCostMicros(model, u);
   await deps.sql`
     insert into ai_usage (coach_id, month, requests, input_tokens, output_tokens, cost_micros)

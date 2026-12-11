@@ -241,7 +241,9 @@ export class FakeLlmProvider implements LlmProvider {
     const results = toolResultsSince(req.messages, turnStart);
 
     let out: LlmBlock;
-    if (req.tools.some((t) => t.name === "route_to_agent")) {
+    if (req.tools.some((t) => t.name === "find_openings")) {
+      out = studentTurn(text, results, today, req.context ?? "");
+    } else if (req.tools.some((t) => t.name === "route_to_agent")) {
       out = intent
         ? { type: "tool_use", id: toolId(), name: "route_to_agent", input: { agent: INTENT_AGENT[intent], reason: intent } }
         : {
@@ -298,4 +300,80 @@ function toolResultsSince(messages: LlmMessage[], start: number) {
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Student booking agent (WhatsApp)
+// ---------------------------------------------------------------------------
+
+type StudentIntent = "escalate" | "cancel" | "mine" | "openings" | "waitlist" | "other";
+
+export function detectStudentIntent(text: string): StudentIntent {
+  const t = norm(text);
+  if (/(tarif special|reduc|remise|pas content|decu|nul\b|rembourse|plainte|inadmissible|enerve|arnaque)/.test(t)) return "escalate";
+  if (/(liste d.attente|previens.moi|si une place se libere)/.test(t)) return "waitlist";
+  if (/annul/.test(t)) return "cancel";
+  if (/(mes cours|mon (prochain )?cours|j.ai cours quand|quand est mon)/.test(t)) return "mine";
+  if (/(reste|dispo|creneau|libre|de la place|une place|reserver|cours (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain))/.test(t)) return "openings";
+  return "other";
+}
+
+function dayIn(text: string, today: Date): string | null {
+  for (const w of norm(text).split(/[^a-z'-]+/)) {
+    const d = parseDay(w, today);
+    if (d) return d;
+  }
+  return null;
+}
+
+function studentTurn(text: string, results: { name: string; content: string; isError?: boolean }[], today: Date, context: string): LlmBlock {
+  const tu = !/vouvoie/.test(context);
+  const call = (name: string, input: Record<string, unknown>): LlmBlock => ({ type: "tool_use", id: toolId(), name, input });
+  const say = (t: string): LlmBlock => ({ type: "text", text: t });
+  const intent = detectStudentIntent(text);
+  const last = results[results.length - 1];
+  const data = last ? studentJson(last.content) : null;
+  if (last?.isError) return say(last.content);
+  switch (intent) {
+    case "escalate":
+      return last ? say(tu ? "Je transmets au coach, il te répond très vite." : "Je transmets au coach, il vous répond très vite.") : call("escalate", { reason: "demande hors règles ou mécontentement" });
+    case "cancel":
+      if (!last) return call("my_bookings", {});
+      if (last.name === "my_bookings") {
+        const list = (data?.bookings ?? []) as { ref: number }[];
+        return list.length ? call("cancel_booking", { ref: list[0]!.ref }) : say(tu ? "Tu n'as aucun cours à venir." : "Vous n'avez aucun cours à venir.");
+      }
+      return say(String(data?.message ?? "C'est annulé."));
+    case "mine": {
+      if (!last) return call("my_bookings", {});
+      const list = (data?.bookings ?? []) as { when: string; center: string }[];
+      if (!list.length) return say(tu ? "Tu n'as aucun cours à venir." : "Vous n'avez aucun cours à venir.");
+      return say(`${tu ? "Tes" : "Vos"} prochains cours : ${list.map((b) => `${b.when} à ${b.center}`).join(", ")}.`);
+    }
+    case "waitlist": {
+      const date = dayIn(text, today) ?? iso(addDays(today, 1));
+      return last ? say(String(data?.message ?? "C'est noté.")) : call("join_waitlist", { date });
+    }
+    case "openings": {
+      const date = dayIn(text, today);
+      if (!last) return call("find_openings", date ? { date } : {});
+      const n = (data?.openings ?? []).length as number;
+      if (!n) return say(tu ? "Plus rien de libre ce jour-là 😕 Je peux te mettre sur liste d'attente si tu veux." : "Plus rien de libre ce jour-là. Je peux vous mettre sur liste d'attente.");
+      return say(tu ? `J'ai ${n} créneau${n > 1 ? "x" : ""} pour toi 👇 Choisis dans la liste.` : `J'ai ${n} créneau${n > 1 ? "x" : ""} disponible${n > 1 ? "s" : ""}, choisissez dans la liste.`);
+    }
+    default: {
+      const known = context.match(/Réponse habituelle du coach à une question proche : (.+)/);
+      if (known) return say(known[1]!.trim());
+      return last ? say(tu ? "Bonne question, je demande au coach et il te répond." : "Je demande au coach, il vous répond rapidement.") : call("escalate", { reason: "question sans réponse connue" });
+    }
+  }
+}
+
+function studentJson(s: string): any {
+  try {
+    const v = JSON.parse(s);
+    return v && typeof v === "object" && "data" in v ? v.data : v;
+  } catch {
+    return null;
+  }
 }

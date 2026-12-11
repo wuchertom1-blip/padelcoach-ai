@@ -41,6 +41,20 @@ const envSchema = z.object({
   LLM_MODEL: z.string().default("claude-opus-5-5"),
   /** Model of the orchestrator (routing only). */
   LLM_ROUTER_MODEL: z.string().default("claude-opus-5-5"),
+  /** "fake" = sandbox (messages kept in memory, simulator in the app). "whatsapp" = Cloud API. */
+  WHATSAPP_PROVIDER: z.enum(["whatsapp", "fake"]).default("fake"),
+  /** Meta app secret: webhook signatures (X-Hub-Signature-256) and the Embedded Signup code exchange. */
+  META_APP_SECRET: z.string().optional(),
+  META_APP_ID: z.string().optional(),
+  /** Embedded Signup configuration id (Meta app → Facebook Login for Business → Configurations). */
+  META_SIGNUP_CONFIG_ID: z.string().optional(),
+  /** Token Meta sends back when verifying the webhook URL (GET hub.challenge). */
+  WHATSAPP_VERIFY_TOKEN: z.string().optional(),
+  META_GRAPH_VERSION: z.string().default("v26.0"),
+  /** Voice notes: "fake" reads the audio as text (sandbox). */
+  SPEECH_PROVIDER: z.enum(["elevenlabs", "fake"]).default("fake"),
+  ELEVENLABS_API_KEY: z.string().optional(),
+  ELEVENLABS_VOICE_ID: z.string().default("21m00Tcm4TlvDq8ikWAM"),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -61,6 +75,12 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   }
   if (env.EMAIL_PROVIDER === "resend" && !env.RESEND_API_KEY) {
     throw new Error("EMAIL_PROVIDER=resend needs RESEND_API_KEY");
+  }
+  if (env.WHATSAPP_PROVIDER === "whatsapp" && (!env.META_APP_SECRET || !env.WHATSAPP_VERIFY_TOKEN)) {
+    throw new Error("WHATSAPP_PROVIDER=whatsapp needs META_APP_SECRET and WHATSAPP_VERIFY_TOKEN");
+  }
+  if (env.SPEECH_PROVIDER === "elevenlabs" && !env.ELEVENLABS_API_KEY) {
+    throw new Error("SPEECH_PROVIDER=elevenlabs needs ELEVENLABS_API_KEY");
   }
   if (env.NODE_ENV === "production" && (env.PAYMENT_PROVIDER === "fake" || env.EMAIL_PROVIDER === "fake")) {
     console.warn("⚠️  Fake payment or email provider in production: nothing real is charged or sent.");

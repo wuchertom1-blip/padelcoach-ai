@@ -66,7 +66,8 @@ type Kind =
   | "note_shared"
   | "lesson_moved"
   | "payment_request"
-  | "coach_tip";
+  | "coach_tip"
+  | "coach_alert";
 
 export function compose(
   kind: Kind,
@@ -157,6 +158,8 @@ export function compose(
         subject: `Paiement en attente : ${l.sessionName}, ${formatWhen(l.startsAt, l.timezone)}`,
         text: `${hello}\n\nIl reste ${formatEuros(l.priceCents)} à régler pour le cours « ${l.sessionName} » ${when}.\nTu peux payer ici : ${extra.manageUrl}${sign}`,
       };
+    case "coach_alert":
+      return { subject: extra.reason ?? "PadelCoach", text: extra.message ?? "" };
     case "coach_tip":
       return {
         subject: `Un conseil de ${l.coachName}`,

@@ -242,6 +242,40 @@ export async function seed(url: string): Promise<void> {
           insert into external_events (coach_id, provider, calendar_id, external_id, title, starts_at, ends_at)
           values (${coachId}, 'fake', 'primary', ${`demo-${i}`}, ${e.title}, ${e.start.toISO()!}, ${e.start.plus({ minutes: e.minutes }).toISO()!})`;
       }
+      // WhatsApp: the coach's style, as if learnt from his history (connect the sandbox number in the app).
+      const style = {
+        address: "tu",
+        familiarity: 0.7,
+        emojis: ["🎾", "💪"],
+        emojiRate: 0.6,
+        avgWords: 14,
+        greetings: ["Salut"],
+        signoffs: ["à plus"],
+        expressions: ["pas de souci", "on se voit"],
+        quietHours: [22, 23, 0, 1, 2, 3, 4, 5, 6],
+        faq: {
+          price: "45€ le cours individuel, 25€ par personne en collectif 🎾",
+          parking: "Oui, parking gratuit juste devant le club 👍",
+          gear: "Pas besoin de raquette, je t'en prête une 🎾",
+          late: "Pas de souci, préviens-moi juste 10 min avant 👍",
+        },
+        notes: "Ne jamais proposer de créneau avant 9h le week-end.",
+        sampleSize: 320,
+      };
+      await tx`update coaches set style_profile = ${tx.json(style)} where id = ${coachId}`;
+      const examples: [string, string][] = [
+        ["C'est combien un cours ?", "45€ le cours individuel, 25€ par personne en collectif 🎾"],
+        ["Il y a un parking au club ?", "Oui, parking gratuit juste devant le club 👍"],
+        ["Faut que j'amène une raquette ?", "Pas besoin de raquette, je t'en prête une 🎾"],
+        ["Je vais être en retard de 10 min", "Pas de souci, préviens-moi juste 10 min avant 👍"],
+        ["On joue s'il pleut ?", "Les terrains sont couverts à Lyon, on joue quoi qu'il arrive 💪"],
+        ["Je suis débutant, c'est ok ?", "Bien sûr ! On adapte tout à ton niveau, tu vas voir ça va vite 💪"],
+      ];
+      for (const [q, a] of examples) {
+        await tx`insert into style_examples (coach_id, question, answer, source) values (${coachId}, ${q}, ${a}, 'import')`;
+      }
+      await tx`insert into history_imports (coach_id, source, messages, pairs, consent_at) values (${coachId}, 'import', 320, 6, now())`;
+
       // Overlapping personal events and lessons are fine in the demo: lessons come first, events just show.
       console.log(`demo coach ${coachId}: 2 centers, ${sessions.length} session types, ${studentIds.length} students, ${lessons} lessons, ${notes} reports`);
     });

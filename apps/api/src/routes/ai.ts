@@ -2,9 +2,10 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
-import { type Card, type InternalApi, ToolError, httpMessage } from "../ai/context.js";
+import { type Card, ToolError, httpMessage } from "../ai/context.js";
 import { actionCard, cancelAction, executeAction, runChat, undoAction, usageOf } from "../ai/engine.js";
 import { type AppEnv, type Ctx, type Deps, body, notFound, userDb } from "../context.js";
+import { type FetchApp, internalApi } from "../ai/internal.js";
 
 const chatSchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
@@ -17,29 +18,6 @@ const settingsSchema = z.object({
   monthlyBudgetCents: z.number().int().min(0).max(100000).optional(),
   sharePrivateNotes: z.boolean().optional(),
 });
-
-type FetchApp = { request: (path: string, init: RequestInit) => Response | Promise<Response> };
-
-/** The agents call the API itself with the caller's own credentials: same endpoints, same rights, same checks. */
-function internalApi(app: FetchApp, c: Ctx): InternalApi {
-  const headers: Record<string, string> = { "content-type": "application/json", "x-coach-id": c.get("coachId") };
-  for (const h of ["authorization", "x-dev-user-id"]) {
-    const v = c.req.header(h);
-    if (v) headers[h] = v;
-  }
-  return async (method, path, payload) => {
-    const res = await app.request(path, { method, headers, body: payload === undefined ? undefined : JSON.stringify(payload) });
-    const text = await res.text();
-    let data: any = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch {
-      data = text;
-    }
-    if (!res.ok) throw new ToolError(typeof data === "object" && data?.error ? data.error : `Erreur ${res.status}`);
-    return data;
-  };
-}
 
 export function aiRoutes(deps: Deps, getApp: () => FetchApp) {
   const r = new Hono<AppEnv>();

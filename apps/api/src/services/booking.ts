@@ -101,7 +101,7 @@ export async function loadBooking(tx: Tx, bookingId: string): Promise<BookingDet
   };
 }
 
-async function coachEmail(deps: Deps, coachId: string): Promise<string | null> {
+export async function coachEmail(deps: Deps, coachId: string): Promise<string | null> {
   const [r] = await deps.sql`
     select u.email from coaches c join auth.users u on u.id = c.owner_id where c.id = ${coachId}`;
   return (r?.email as string | null) ?? null;
@@ -134,6 +134,8 @@ export async function createPublicBooking(
   input: PublicBookingInput,
   idempotencyKey: string | null,
   now = new Date(),
+  /** Booked through WhatsApp by a known student (no contact form). */
+  via?: { source: "whatsapp"; studentId: string },
 ): Promise<BookingResult> {
   const nowIso = now.toISOString();
   const result = await asSystem(deps.sql, async (tx) => {
@@ -207,16 +209,21 @@ export async function createPublicBooking(
     }
 
     const s = input.student;
-    const [student] = await tx`
-      insert into students (first_name, last_name, email, phone)
-      values (${s.firstName}, ${s.lastName}, ${s.email}, ${s.phone})
-      on conflict ((lower(email))) where email is not null
-        do update set phone = coalesce(students.phone, excluded.phone)
-      returning id`;
-    const studentId = student!.id as string;
+    let studentId: string;
+    if (via) {
+      studentId = via.studentId;
+    } else {
+      const [student] = await tx`
+        insert into students (first_name, last_name, email, phone)
+        values (${s.firstName}, ${s.lastName}, ${s.email}, ${s.phone})
+        on conflict ((lower(email))) where email is not null
+          do update set phone = coalesce(students.phone, excluded.phone)
+        returning id`;
+      studentId = student!.id as string;
+    }
     await tx`
       insert into coach_students (coach_id, student_id, whatsapp_consent_at)
-      values (${coachId}, ${studentId}, ${input.whatsappConsent ? nowIso : null})
+      values (${coachId}, ${studentId}, ${input.whatsappConsent || via ? nowIso : null})
       on conflict (coach_id, student_id) do update
         set whatsapp_consent_at = coalesce(coach_students.whatsapp_consent_at, excluded.whatsapp_consent_at)`;
 
@@ -234,13 +241,13 @@ export async function createPublicBooking(
       await tx`
         update bookings set status = ${status}, payment_mode = ${mode}, payment_status = 'pending', price_cents = ${price},
           hold_expires_at = ${hold}, cancelled_at = null, cancelled_by = null, late_cancel = false,
-          source = 'public_link', idempotency_key = ${idemKey}, updated_at = now()
+          source = ${via?.source ?? "public_link"}, idempotency_key = ${idemKey}, updated_at = now()
         where id = ${bookingId}`;
     } else {
       const [b] = await tx`
         insert into bookings (coach_id, lesson_id, student_id, status, payment_mode, payment_status, price_cents,
                               hold_expires_at, source, idempotency_key)
-        values (${coachId}, ${lessonId}, ${studentId}, ${status}, ${mode}, 'pending', ${price}, ${hold}, 'public_link', ${idemKey})
+        values (${coachId}, ${lessonId}, ${studentId}, ${status}, ${mode}, 'pending', ${price}, ${hold}, ${via?.source ?? "public_link"}, ${idemKey})
         returning id`;
       bookingId = b!.id as string;
     }
@@ -257,7 +264,7 @@ export async function createPublicBooking(
         amountCents: price,
         platformFeeCents: platformFee(price, deps.env.PLATFORM_FEE_BP),
         description: `${st.name as string} · ${formatWhen(new Date(startMs).toISOString(), coach.timezone as string)} · ${center.name as string}`,
-        customerEmail: s.email,
+        customerEmail: s.email || undefined,
         successUrl: `${manageUrl(deps, token)}?paid=1`,
         cancelUrl: manageUrl(deps, token),
         expiresAt: hold!.getTime(),
