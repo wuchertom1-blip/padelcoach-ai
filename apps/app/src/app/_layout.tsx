@@ -32,6 +32,7 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !hasCoach}>
         <Stack.Screen name="onboarding" options={{ title: t("onboarding.title") }} />
+        <Stack.Screen name="student/index" options={{ title: t("student.title") }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && hasCoach}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -43,7 +44,11 @@ function RootNavigator() {
         <Stack.Screen name="session-types/index" options={{ title: t("sessionTypes.title") }} />
         <Stack.Screen name="session-types/[id]" options={{ title: t("sessionTypes.title") }} />
         <Stack.Screen name="settings" options={{ title: t("settings.title") }} />
+        <Stack.Screen name="payments" options={{ title: t("payments.title") }} />
       </Stack.Protected>
+      {/* Public pages: reachable with or without an account (booking link, manage link). */}
+      <Stack.Screen name="c/[slug]" options={{ title: t("booking.title") }} />
+      <Stack.Screen name="b/[token]" options={{ title: t("manage.title") }} />
     </Stack>
   );
 }

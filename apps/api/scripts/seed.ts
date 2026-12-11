@@ -53,8 +53,11 @@ export async function seed(url: string): Promise<void> {
       await tx`insert into profiles (id, full_name) values (${DEMO_USER_ID}, 'Max Durand') on conflict (id) do nothing`;
 
       const [coach] = await tx`
-        insert into coaches (owner_id, display_name, slug, timezone, default_travel_minutes, min_notice_minutes, vat_status)
-        values (${DEMO_USER_ID}, 'Coach Max', 'coach-max', ${zone}, 30, 120, 'franchise') returning id`;
+        insert into coaches (owner_id, display_name, slug, timezone, default_travel_minutes, min_notice_minutes, vat_status,
+                             stripe_account_id, stripe_charges_enabled)
+        values (${DEMO_USER_ID}, 'Coach Max', 'coach-max', ${zone}, 30, 120, 'franchise',
+                -- Sandbox account: works with PAYMENT_PROVIDER=fake only. With real Stripe, onboard from the app.
+                ${process.env.PAYMENT_PROVIDER === "stripe" ? null : "acct_fake_demo"}, ${process.env.PAYMENT_PROVIDER !== "stripe"}) returning id`;
       const coachId = coach!.id as string;
 
       const [lyon] = await tx`

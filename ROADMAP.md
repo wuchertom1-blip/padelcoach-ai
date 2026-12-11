@@ -5,8 +5,8 @@
 | Phase | Contenu | État |
 | --- | --- | --- |
 | 0 | Cadrage, architecture, schéma, maquettes | ✅ validée |
-| 1 | Cœur coach : auth, multi-centres, séances, dispos, agenda, créneaux libres, sync Google Agenda | ✅ livrée (à valider) |
-| 2 | Réservation élèves, lien public, annulation, liste d'attente, rappels email, Stripe Connect, paiement sur place | ⏳ à faire |
+| 1 | Cœur coach : auth, multi-centres, séances, dispos, agenda, créneaux libres, sync Google Agenda | ✅ livrée |
+| 2 | Réservation élèves, lien public, annulation, liste d'attente, rappels email, Stripe Connect, paiement sur place | ✅ livrée (à valider) |
 | 3 | Fiche élève, historique, stats, catégories et notes, commentaires, plans de progression, tableau de bord | ⏳ à faire |
 | 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ⏳ à faire |
 | 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ⏳ à faire |
@@ -34,6 +34,26 @@
 - [ ] Synchro temps réel PC ↔ téléphone (Supabase Realtime) — reportée en phase 2 avec les réservations élèves
 - [ ] Mode hors ligne (agenda du jour) — reporté en phase 3
 
+## Phase 2 : détail
+
+- [x] Lien public de réservation `/c/<slug>` sans compte (séance → centre → créneau → coordonnées)
+- [x] Cours collectifs : rejoindre un groupe existant, places restantes, complet refusé
+- [x] Règle de paiement par centre (en ligne / sur place / au choix de l'élève), repli sur place sans compte Stripe
+- [x] Stripe Connect Express : activation par le coach, paiement direct sur son compte, commission plateforme réglable
+- [x] Créneau bloqué 30 min pendant le paiement, libéré automatiquement sinon
+- [x] Webhooks Stripe signés et idempotents ; paiement arrivé après expiration → remboursé
+- [x] Page « Ma réservation » `/b/<jeton>` : payer, .ics, annuler
+- [x] Annulation gratuite jusqu'à N h (réglable), sinon tardive et due ; remboursement automatique sinon
+- [x] Annulation d'un cours par le coach : élèves prévenus et remboursés
+- [x] Liste d'attente par jour, email quand une place se libère
+- [x] Emails : confirmation (+ .ics), paiement reçu, annulation, rappels 24 h et 2 h, alerte au coach
+- [x] Confirmation / annulation automatique des collectifs selon le minimum d'élèves
+- [x] Côté coach : écran Paiements (lien à partager, activation Stripe, à encaisser, encaissé du mois), présence / absence, encaissement espèces / carte / virement
+- [x] Espace élève (compte optionnel) : réservations rattachées par email confirmé
+- [x] Clé d'idempotence sur la réservation, verrou par coach contre les doubles réservations
+- [ ] Synchro temps réel PC ↔ téléphone (Supabase Realtime) — reportée : l'app recharge à chaque ouverture d'écran, à brancher avec le déploiement Supabase
+- [ ] Rappels WhatsApp — phase 5
+
 ## Parité des plateformes
 
 | Fonction | iOS | Android | Web |
@@ -45,6 +65,11 @@
 | Centres, séances, prix | ✅ code | ✅ code | ✅ testé e2e |
 | Absences, liste des dispos | ✅ code | ✅ code | ✅ code |
 | Connexion Google Agenda | ✅ navigateur in-app | ✅ navigateur in-app | ✅ redirection |
+| Réservation élève (lien public) | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
+| Paiement en ligne | ✅ navigateur in-app | ✅ navigateur in-app | ✅ redirection (e2e, bac à sable) |
+| Ma réservation : payer, .ics, annuler | ✅ code | ✅ code | ✅ testé e2e |
+| Paiements coach, encaissement sur place | ✅ code | ✅ code | ✅ testé e2e (lien + Stripe) |
+| Espace élève | ✅ code | ✅ code | ✅ code (testé côté API) |
 | Mode sombre | ✅ | ✅ | ✅ |
 
 « code » = même code partagé, compilé pour la plateforme, pas encore vérifié sur un vrai appareil. À faire avant validation : un passage sur un iPhone et un Android via Expo Go ou un build de développement.
