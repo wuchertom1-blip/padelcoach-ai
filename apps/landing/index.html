@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PadelCoach AI · L'assistant des coachs de padel indépendants</title>
+<meta name="description" content="Agenda multi-clubs, réservations et paiements, suivi des élèves, assistant IA, WhatsApp et Instagram. Essai gratuit 14 jours, sans carte.">
+<meta property="og:title" content="PadelCoach AI">
+<meta property="og:description" content="L'assistant des coachs de padel indépendants. Essai gratuit 14 jours.">
+<meta property="og:image" content="assets/agenda.png">
+<!-- Where "Essayer" sends people: the web app. Change it once the app has its domain. -->
+<meta name="app-url" content="https://app.padelcoach.app">
+<link rel="icon" href="assets/favicon.png">
+<style>
+:root{--bg:#0b1220;--surface:#131c2e;--border:#1f2a40;--text:#f1f5f9;--muted:#94a3b8;--primary:#22c55e;--on-primary:#052e16}
+@media (prefers-color-scheme: light){:root{--bg:#f8fafc;--surface:#ffffff;--border:#e2e8f0;--text:#0b1220;--muted:#475569}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+nav{display:flex;align-items:center;gap:20px;height:60px}
+.logo{font-weight:800;font-size:18px;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--primary);color:var(--on-primary);font-size:15px}
+nav .links{margin-left:auto;display:flex;gap:18px;align-items:center}
+nav .links a{text-decoration:none;color:var(--muted);font-size:15px}
+.btn{display:inline-block;background:var(--primary);color:var(--on-primary);font-weight:700;text-decoration:none;padding:12px 20px;border-radius:12px;border:0;font-size:16px}
+.btn.small{padding:8px 14px;font-size:14px}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:64px 0 48px}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.08;margin:0 0 16px;letter-spacing:-.02em}
+.lead{font-size:19px;color:var(--muted);margin:0 0 28px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+.shot{border-radius:20px;border:1px solid var(--border);overflow:hidden;background:var(--surface);box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+.shot img{display:block;width:100%;height:auto}
+section{padding:56px 0;border-top:1px solid var(--border)}
+h2{font-size:clamp(26px,3.5vw,36px);margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 32px;max-width:40em}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
+.chat{font-style:italic;color:var(--text)!important;margin-top:10px!important}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.steps .card::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--primary);color:var(--on-primary);font-weight:800;margin-bottom:10px}
+.price{max-width:440px;margin:0 auto;text-align:center}
+.price .amount{font-size:46px;font-weight:800;margin:8px 0}
+.price ul{text-align:left;color:var(--muted);padding-left:20px}
+details{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}details p{color:var(--muted);margin:10px 0 0}
+footer{border-top:1px solid var(--border);padding:28px 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
+@media (max-width:820px){.hero{grid-template-columns:1fr;padding-top:36px}.grid,.steps{grid-template-columns:1fr}nav .links a:not(.btn){display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav>
+  <a class="logo" href="#"><span>P</span>PadelCoach AI</a>
+  <div class="links">
+    <a href="#fonctions">Fonctions</a><a href="#tarif">Tarif</a><a href="#faq">Questions</a>
+    <a class="btn small app-link" href="https://app.padelcoach.app">Essayer</a>
+  </div>
+</nav></div></header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <h1>Moins d'admin, plus de terrain.</h1>
+    <p class="lead">PadelCoach AI gère ton agenda sur plusieurs clubs, tes réservations, tes paiements et le suivi de tes élèves. Et un assistant répond pour toi sur WhatsApp, avec ton style.</p>
+    <div class="cta">
+      <a class="btn app-link" href="https://app.padelcoach.app">Essayer gratuitement</a>
+      <a class="btn ghost" href="#fonctions">Voir les fonctions</a>
+    </div>
+    <p class="note">14 jours gratuits, sans carte. Sur iPhone, Android et ordinateur.</p>
+  </div>
+  <div class="shot"><img src="assets/agenda.png" alt="L'agenda de la semaine sur deux clubs avec les cours et les créneaux libres" width="1280" height="800"></div>
+</div>
+
+<section id="fonctions"><div class="wrap">
+  <h2>Tout ce qu'un coach indépendant fait à côté des cours</h2>
+  <p class="sub">Pensé avec des coachs de padel : plusieurs clubs, cours individuels et collectifs, élèves qui écrivent sur WhatsApp.</p>
+  <div class="grid">
+    <div class="card"><h3>Agenda multi-clubs</h3><p>Tes dispos par club, les temps de trajet respectés, synchronisé avec Google Agenda.</p></div>
+    <div class="card"><h3>Réservation en ligne</h3><p>Un lien à partager : tes élèves voient tes créneaux libres et réservent. Liste d'attente, annulations, rappels.</p></div>
+    <div class="card"><h3>Paiements</h3><p>En ligne (Stripe) ou sur place, au choix par club. Qui te doit quoi, relances, export comptable.</p></div>
+    <div class="card"><h3>Suivi des élèves</h3><p>Comptes rendus notés par thème, progression en graphiques, plans de séances.</p></div>
+    <div class="card"><h3>Assistant IA</h3><p>Tu écris ou tu parles, il prépare, tu valides.</p><p class="chat">« Déplace le cours de Léa de demain à jeudi même heure et préviens-la »</p></div>
+    <div class="card"><h3>WhatsApp</h3><p>L'assistant répond à tes élèves avec tes mots, propose tes créneaux et réserve. Annonces dans tes groupes.</p></div>
+    <div class="card"><h3>Instagram</h3><p>Tes créneaux libres en story ou en post, à tes couleurs, chaque semaine si tu veux.</p></div>
+    <div class="card"><h3>Terrains</h3><p>Le club prévenu automatiquement, ou un rappel avec le bouton Playtomic. Alerte si rien n'est confirmé.</p></div>
+    <div class="card"><h3>Automatisations</h3><p>Relance des élèves inactifs, demande d'avis après le 3e cours, récap du dimanche soir.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Prêt en 10 minutes</h2>
+  <div class="steps">
+    <div class="card"><h3>Ajoute tes clubs et tes séances</h3><p>Prix par club, cours individuels ou collectifs.</p></div>
+    <div class="card"><h3>Ouvre tes dispos</h3><p>En glissant sur l'agenda ou en le disant à l'assistant.</p></div>
+    <div class="card"><h3>Partage ton lien</h3><p>Dans ton groupe WhatsApp, ta bio Instagram, ton club.</p></div>
+  </div>
+</div></section>
+
+<section id="tarif"><div class="wrap">
+  <div class="card price">
+    <h2>Un seul tarif</h2>
+    <div class="amount">29 € <small style="font-size:18px;color:var(--muted)">/ mois</small></div>
+    <p class="sub" style="margin:0 auto 16px">Sans engagement. 14 jours d'essai gratuit, sans carte.</p>
+    <ul><li>Toutes les fonctions, sans limite d'élèves</li><li>Assistant IA inclus</li><li>Paiements des élèves versés directement sur ton compte</li></ul>
+    <a class="btn app-link" href="https://app.padelcoach.app">Commencer l'essai</a>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Je donne des cours dans plusieurs clubs, ça marche ?</summary><p>Oui : un agenda, plusieurs clubs, chacun avec ses prix, son mode de paiement et sa façon de réserver les terrains. L'app refuse deux cours trop proches dans deux clubs différents.</p></details>
+  <details><summary>Est-ce que je garde mon WhatsApp habituel ?</summary><p>Oui. Avec la coexistence de WhatsApp Business, tu continues d'écrire depuis ton téléphone ; l'assistant prépare des réponses que tu valides, puis répond seul quand tu lui fais confiance.</p></details>
+  <details><summary>Et Playtomic ?</summary><p>Playtomic n'ouvre pas la réservation aux autres apps. PadelCoach t'ouvre le bon club en un geste et te rappelle les terrains à réserver. Si ton club préfère, il reçoit une demande et confirme en un clic.</p></details>
+  <details><summary>Comment je suis payé par mes élèves ?</summary><p>Sur place (tu notes l'encaissement) ou en ligne : l'argent arrive sur ton compte Stripe, PadelCoach ne le touche jamais.</p></details>
+  <details><summary>Mes données et celles de mes élèves ?</summary><p>Hébergement prévu dans l'Union européenne. Tes notes privées ne sont jamais envoyées à l'IA sans ton accord. Tu peux tout exporter ou supprimer.</p></details>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 PadelCoach AI</span>
+  <a href="confidentialite.html">Confidentialité</a>
+  <a href="mailto:contact@padelcoach.app">Contact</a>
+</div></footer>
+<script>
+  // One place to change the app URL.
+  const url = document.querySelector('meta[name="app-url"]').content;
+  for (const a of document.querySelectorAll(".app-link")) a.href = url;
+</script>
+</body>
+</html>

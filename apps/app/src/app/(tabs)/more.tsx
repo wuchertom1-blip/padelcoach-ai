@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { OnboardingCard } from "../../components/saas/OnboardingCard";
 import { Body, Button, Card, Row, Screen } from "../../components/ui";
 import { useAuth } from "../../lib/auth";
 import { useColors } from "../../lib/theme";
@@ -22,10 +23,12 @@ export default function MoreScreen() {
     { label: t("menu.agents"), icon: "people-circle-outline" as const, href: "/agents", testID: "menu-agents" },
     { label: t("menu.ai"), icon: "sparkles" as const, href: "/ai-settings", testID: "menu-ai" },
     { label: t("menu.journal"), icon: "document-text" as const, href: "/ai-journal", testID: "menu-ai-journal" },
+    { label: t("menu.billing"), icon: "diamond-outline" as const, href: "/billing", testID: "menu-billing" },
     { label: t("menu.settings"), icon: "settings" as const, href: "/settings", testID: "menu-settings" },
   ];
   return (
     <Screen testID="more-screen">
+      <OnboardingCard />
       {items.map((i) => (
         <Card key={i.href} testID={i.testID} onPress={() => router.push(i.href as never)}>
           <Row>
