@@ -11,10 +11,12 @@ const MONTHS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet",
 
 export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-type Intent = "availability" | "move" | "history" | "note" | "plan" | "unpaid" | "tip" | "agenda" | "slots" | "export";
+type Intent = "availability" | "move" | "history" | "note" | "plan" | "unpaid" | "tip" | "agenda" | "slots" | "export" | "instagram" | "announce";
 
 export function detectIntent(text: string): Intent | null {
   const t = norm(text);
+  if (/(instagram|\bstory\b|\bstories\b|\binsta\b)/.test(t)) return "instagram";
+  if (/(annonce|groupe whatsapp|dans le groupe|sur le groupe)/.test(t)) return "announce";
   if (/\bdispos?\b|disponibilit/.test(t) && /(ajoute|cree|ouvre|mets?)/.test(t)) return "availability";
   if (/(deplace|decale|bouge|reporte)/.test(t)) return "move";
   if (/(qui me doit|impaye|me doi(t|vent)|lien de paiement|relance)/.test(t)) return "unpaid";
@@ -28,7 +30,9 @@ export function detectIntent(text: string): Intent | null {
   return null;
 }
 
-export const INTENT_AGENT: Record<Intent, "planning" | "coach" | "admin"> = {
+export const INTENT_AGENT: Record<Intent, "planning" | "coach" | "admin" | "communication"> = {
+  instagram: "communication",
+  announce: "communication",
   availability: "planning",
   move: "planning",
   agenda: "planning",
@@ -111,6 +115,13 @@ function sinceDate(t: string, today: Date): string | null {
 function firstCall(intent: Intent, text: string, today: Date): { name: string; input: Record<string, unknown> } | { text: string } {
   const n = norm(text);
   switch (intent) {
+    case "instagram":
+      return { name: "publish_instagram", input: { format: /\bpost\b|publication|feed/.test(n) && !/story/.test(n) ? "post" : "story", horizonDays: 7 } };
+    case "announce": {
+      const day = WEEKDAYS.findIndex((d) => new RegExp(`(chaque|tous les) ${d}`).test(n));
+      const time = hours(`${text} - 0h`)?.[0];
+      return { name: "schedule_whatsapp_broadcast", input: day >= 0 && time ? { weekday: day + 1, time, horizonDays: 7 } : { horizonDays: 7 } };
+    }
     case "availability": {
       const days = WEEKDAYS.map((d, i) => (n.includes(d) ? i + 1 : 0)).filter(Boolean);
       const h = hours(text);
@@ -248,7 +259,7 @@ export class FakeLlmProvider implements LlmProvider {
         ? { type: "tool_use", id: toolId(), name: "route_to_agent", input: { agent: INTENT_AGENT[intent], reason: intent } }
         : {
             type: "text",
-            text: "Je peux gérer ton planning (dispos, déplacer un cours), le suivi de tes élèves (bilan, plan de séances, historique) et les paiements (impayés, liens de paiement). Que veux-tu faire ?",
+            text: "Je peux gérer ton planning (dispos, déplacer un cours), le suivi de tes élèves (bilan, plan de séances, historique), les paiements (impayés, liens de paiement) et tes annonces (groupe WhatsApp, story Instagram). Que veux-tu faire ?",
           };
     } else if (!intent) {
       out = { type: "text", text: "Je n'ai pas compris. Peux-tu reformuler ?" };

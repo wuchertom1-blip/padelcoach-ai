@@ -7,7 +7,7 @@ import { asSystem, asUser } from "../db.js";
 import { type Card, type InternalApi, type ToolCtx, ToolError, type WriteTool, httpMessage, makeToolCtx } from "./context.js";
 import { TOOLS, isSensitive, toolByName } from "./tools.js";
 
-export type AgentName = "planning" | "coach" | "admin";
+export type AgentName = "planning" | "coach" | "admin" | "communication";
 
 // ---------------------------------------------------------------------------
 // Prompts. Stable text only (cached); the date and the coach go in the per-request context.
@@ -32,6 +32,9 @@ You are the coaching agent: student history and progress, lesson reports, progre
   admin: `${COMMON}
 
 You are the admin and payments agent: what students owe, recording payments received on site, sending payment links, accounting export. To act on debts, first call list_unpaid, then use its booking ids.`,
+  communication: `${COMMON}
+
+You are the communication agent: announcements of the coach's free slots in their WhatsApp groups and on Instagram (story or post). The visual is generated from the real free slots; call generate_slots_visual when the coach wants to see it first. publish_instagram and schedule_whatsapp_broadcast prepare a proposal the coach validates; "chaque dimanche à 18h" means a recurring rule (weekday 7, time 18:00).`,
 };
 
 const ROUTER_PROMPT = `${COMMON}
@@ -40,6 +43,7 @@ You are the orchestrator. Pick the agent for the coach's latest message with rou
 - planning: availability, agenda, free slots, moving or cancelling a lesson, court booking.
 - coach: a student's history or progress, a lesson report ("cours terminé, on a fait…"), a progression plan, a tip to send.
 - admin: unpaid lessons, payments, payment links, accounting export, revenue.
+- communication: announcing free slots in a WhatsApp group, Instagram stories or posts, recurring announcements.
 If the message is small talk or a question about what you can do, answer directly in one or two sentences without routing.`;
 
 const ROUTE_TOOL: LlmTool = {
@@ -48,7 +52,7 @@ const ROUTE_TOOL: LlmTool = {
   inputSchema: {
     type: "object",
     properties: {
-      agent: { type: "string", enum: ["planning", "coach", "admin"] },
+      agent: { type: "string", enum: ["planning", "coach", "admin", "communication"] },
       reason: { type: "string", description: "A few words on why" },
     },
     required: ["agent", "reason"],
@@ -56,7 +60,7 @@ const ROUTE_TOOL: LlmTool = {
   },
 };
 
-const routeSchema = z.object({ agent: z.enum(["planning", "coach", "admin"]), reason: z.string().optional() });
+const routeSchema = z.object({ agent: z.enum(["planning", "coach", "admin", "communication"]), reason: z.string().optional() });
 
 function toolsFor(agent: AgentName): LlmTool[] {
   return TOOLS.filter((t) => t.agent === agent).map((t) => {

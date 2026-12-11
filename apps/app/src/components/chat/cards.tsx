@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { DateTime } from "luxon";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, Share, Text, View } from "react-native";
+import { Image, Linking, Platform, Pressable, Share, Text, View } from "react-native";
 import { useApi } from "../../lib/auth";
 import { DEFAULT_ZONE } from "../../lib/dates";
 import { font, radius, space, useColors, withAlpha } from "../../lib/theme";
@@ -211,6 +211,20 @@ function ExportCard({ card }: { card: Extract<AiCard, { type: "export" }> }) {
   );
 }
 
+function ImageCard({ card }: { card: Extract<AiCard, { type: "image" }> }) {
+  const { t } = useTranslation();
+  const story = card.format === "story";
+  return (
+    <Frame testID="ai-image-card">
+      <Title>{t("chat.image.title", { format: story ? "story" : "post" })}</Title>
+      <Body muted>{t("chat.image.count", { count: card.count })}</Body>
+      <Pressable onPress={() => Linking.openURL(card.url)} accessibilityRole="link" accessibilityLabel={t("chat.image.open")}>
+        <Image source={{ uri: card.url }} style={{ width: story ? 180 : 240, height: story ? 320 : 300, borderRadius: radius.md }} />
+      </Pressable>
+    </Frame>
+  );
+}
+
 export function InfoCard({ card }: { card: Exclude<AiCard, { type: "action" }> }) {
   switch (card.type) {
     case "agenda":
@@ -223,5 +237,7 @@ export function InfoCard({ card }: { card: Exclude<AiCard, { type: "action" }> }
       return <PaymentsCard card={card} />;
     case "export":
       return <ExportCard card={card} />;
+    case "image":
+      return <ImageCard card={card} />;
   }
 }

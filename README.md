@@ -94,6 +94,13 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 - Notes vocales : `SPEECH_PROVIDER=elevenlabs` et `ELEVENLABS_API_KEY` (voix par défaut `ELEVENLABS_VOICE_ID`).
 - Les annonces récurrentes et rappels tournent avec les tâches périodiques (`JOBS_INTERVAL_SECONDS` ou `POST /internal/jobs/run`).
 
+### Instagram et terrains (phase 6)
+
+- Sans compte Meta, **Menu → Instagram → Connecter** branche un compte de test : l'image des créneaux libres est générée et la « publication » est simulée.
+- En vrai : dans la même app Meta, ajouter le produit Instagram (Graph API) et Facebook Login, URL de redirection `https://<api>/integrations/instagram/callback`, puis `INSTAGRAM_PROVIDER=instagram`. L'API doit être joignable en HTTPS publiquement (`API_PUBLIC_URL`) pour qu'Instagram télécharge les images.
+- Modèle WhatsApp supplémentaire pour les clubs : `demande_terrain`.
+- Terrains : réglage par centre (**Centres → Terrain pour mes cours**). Les demandes aux clubs et les alertes tournent avec les tâches périodiques.
+
 ## Variables d'environnement
 
 | Variable | Où | Rôle |
@@ -108,6 +115,7 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | API | Emails (Resend ou console). |
 | `JOBS_INTERVAL_SECONDS`, `CRON_SECRET` | API | Rappels et tâches périodiques. |
 | `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `LLM_MODEL`, `LLM_ROUTER_MODEL` | API | Assistant IA (`fake` = démo sans clé, `anthropic` = Claude). |
+| `INSTAGRAM_PROVIDER` | API | Instagram (`fake` = bac à sable, `instagram` = Graph API, utilise `META_APP_ID` / `META_APP_SECRET`). |
 | `WHATSAPP_PROVIDER`, `META_APP_ID`, `META_APP_SECRET`, `META_SIGNUP_CONFIG_ID`, `WHATSAPP_VERIFY_TOKEN`, `META_GRAPH_VERSION` | API | WhatsApp (`fake` = bac à sable, `whatsapp` = Cloud API). |
 | `SPEECH_PROVIDER`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | API | Transcription des vocaux et réponses vocales. |
 | `EXPO_PUBLIC_APP_URL` | App | Adresse publique de l'app, pour le lien de réservation affiché au coach. |
@@ -131,6 +139,9 @@ pnpm build:web && pnpm e2e      # Playwright, PC et téléphone, sur une base pa
 - **core** (phase 5) : lecture des exports WhatsApp (Android, iOS, messages sur plusieurs lignes), paires question → réponse, profil de style en clair, réponses types, annonce des créneaux.
 - **integrations** (phase 5) : webhook WhatsApp (textes, listes, vocaux, historique, échos), corps de l'API Cloud (listes, groupes, modèles), signature, intentions des élèves.
 - **api** (phase 5) : bac à sable connecté et historique demandé, brouillon puis validation, réservation depuis la liste (une seule fois même rejouée), élève inconnu, vocal transcrit et réponse vocale, escalade puis réponse du coach (exemple appris), message d'élève traité comme une donnée, commandes du coach avec « oui », import d'un export (sans accord refusé), groupe et annonce proposée puis envoyée une fois, webhook signé et rejoué, rappel par modèle.
+- **integrations** (phase 6) : comptes Instagram (pages sans compte pro ignorées), publication d'une story (conteneur `STORIES`, attente, `media_publish`), lien Playtomic.
+- **api** (phase 6) : visuels story et post servis en PNG public, story en attente puis publiée une seule fois, règle de post récurrente, modes de terrain (fourni, club prévenu par email avec confirmation en un clic, Playtomic), alerte unique au coach, lien falsifié refusé, agent Communication (story avec image puis publication après validation, annonce WhatsApp hebdomadaire créée puis défaite).
+- **e2e** : Instagram (visuel généré et story publiée), terrains à réserver au tableau de bord.
 - **e2e** : WhatsApp (brouillon validé, réservation d'un numéro inconnu, style affiché, groupe créé avec son lien).
 - **e2e** : chat IA (dispos validées puis défaites, journal ; historique et impayés en cartes ; lien de paiement annulé ; panneau à côté de l'agenda sur PC ; bouton flottant sur téléphone).
 - **e2e** : « le coach met ses dispos » (formulaire et glisser sur l'agenda), création de centre et de séance ; « l'élève réserve et paie » (en ligne, puis sur place avec annulation) ; suivi élève (fiche, compte rendu noté et partagé, nouvel élève avec objectif, tableau de bord).

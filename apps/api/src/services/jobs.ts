@@ -1,3 +1,4 @@
+import { processCourts } from "./courts.js";
 import type { Deps } from "../context.js";
 import { asSystem, iso } from "../db.js";
 import { HOLD_GRACE_MINUTES, bookingToken, cancelBooking, cancelLesson, loadBooking } from "./booking.js";
@@ -14,6 +15,8 @@ export interface JobsReport {
   whatsappReminders: number;
   broadcasts: number;
   historyPurged: number;
+  courtsRequested: number;
+  courtAlerts: number;
 }
 
 const HOUR = 3_600_000;
@@ -32,6 +35,8 @@ export async function runJobs(deps: Deps, now = new Date()): Promise<JobsReport>
     whatsappReminders: 0,
     broadcasts: 0,
     historyPurged: 0,
+    courtsRequested: 0,
+    courtAlerts: 0,
   };
 
   // 1. Online payment not completed in time: free the seat.
@@ -91,6 +96,11 @@ export async function runJobs(deps: Deps, now = new Date()): Promise<JobsReport>
     where c.id = h.coach_id and h.created_at < ${now.toISOString()}::timestamptz - make_interval(days => c.history_retention_days)
     returning h.id`;
   report.historyPurged = purged.length;
+
+  // 7. Courts: nothing to do (club provided), ask the club, or alert the coach before the lesson.
+  const courts = await processCourts(deps, now);
+  report.courtsRequested = courts.requested;
+  report.courtAlerts = courts.alerts;
   return report;
 }
 

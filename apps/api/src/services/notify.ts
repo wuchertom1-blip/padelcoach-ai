@@ -67,7 +67,8 @@ type Kind =
   | "lesson_moved"
   | "payment_request"
   | "coach_tip"
-  | "coach_alert";
+  | "coach_alert"
+  | "court_request";
 
 export function compose(
   kind: Kind,
@@ -157,6 +158,11 @@ export function compose(
       return {
         subject: `Paiement en attente : ${l.sessionName}, ${formatWhen(l.startsAt, l.timezone)}`,
         text: `${hello}\n\nIl reste ${formatEuros(l.priceCents)} à régler pour le cours « ${l.sessionName} » ${when}.\nTu peux payer ici : ${extra.manageUrl}${sign}`,
+      };
+    case "court_request":
+      return {
+        subject: `Demande de terrain : ${when}`,
+        text: `Bonjour,\n\n${l.coachName} souhaite réserver un terrain ${when} (${l.sessionName}, ${extra.reason ?? ""}).\nUne fois le terrain réservé, confirmez en un clic : ${extra.manageUrl}\n\nMerci !${sign}`,
       };
     case "coach_alert":
       return { subject: extra.reason ?? "PadelCoach", text: extra.message ?? "" };

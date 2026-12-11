@@ -23,6 +23,10 @@ export const centerInputSchema = z.object({
   contactPhone: z.string().max(40).nullable().default(null),
   contactWhatsapp: z.string().max(40).nullable().default(null),
   paymentRule: paymentRuleSchema.default("on_site"),
+  /** How the court gets booked for this center's lessons. */
+  courtMode: z.enum(["club_provided", "notify_club", "playtomic_assist", "api"]).default("playtomic_assist"),
+  playtomicUrl: z.string().url().max(300).regex(/^https:\/\/([a-z0-9-]+\.)*playtomic\.(io|com)\//i, "Lien Playtomic attendu").nullable().default(null),
+  courtAlertHours: z.number().int().min(1).max(168).default(24),
 });
 export type CenterInput = z.infer<typeof centerInputSchema>;
 export const centerPatchSchema = centerInputSchema.partial();

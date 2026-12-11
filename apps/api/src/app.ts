@@ -17,6 +17,7 @@ import { coachRoutes, meRoutes } from "./routes/coach.js";
 import { integrationRoutes, publicIntegrationRoutes } from "./routes/integrations.js";
 import { sessionTypeRoutes } from "./routes/session-types.js";
 import { studentRoutes } from "./routes/students.js";
+import { instagramPublicRoutes, instagramRoutes } from "./routes/instagram.js";
 import { whatsappRoutes, whatsappWebhookRoutes } from "./routes/whatsapp.js";
 import type { InboundOptions } from "./services/wa-inbound.js";
 
@@ -72,6 +73,7 @@ export function createApp(deps: Deps, extra: { persona?: InboundOptions["persona
   app.route("/", publicRoutes(deps));
   app.route("/", paymentPublicRoutes(deps));
   app.route("/", whatsappWebhookRoutes(deps, inbound));
+  app.route("/", instagramPublicRoutes(deps));
 
   const v1 = new Hono<AppEnv>();
   v1.use("*", authMiddleware(deps.env));
@@ -101,6 +103,7 @@ export function createApp(deps: Deps, extra: { persona?: InboundOptions["persona
   v1.route("/", dashboardRoutes(deps));
   v1.route("/", aiRoutes(deps, () => app));
   v1.route("/", whatsappRoutes(deps, inbound));
+  v1.route("/", instagramRoutes(deps));
 
   app.route("/v1", v1);
   return app;

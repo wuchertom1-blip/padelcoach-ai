@@ -1,4 +1,5 @@
 import { formatEuros } from "@padelcoach/core";
+import { COMMUNICATION_TOOLS } from "./communication-tools.js";
 import { DateTime } from "luxon";
 import { z } from "zod";
 import {
@@ -599,6 +600,7 @@ export const TOOLS: Tool[] = [
   markPaid,
   sendPaymentLinks,
   exportAccounting,
+  ...COMMUNICATION_TOOLS,
 ];
 
 export const toolByName = (name: string) => TOOLS.find((t) => t.name === name);

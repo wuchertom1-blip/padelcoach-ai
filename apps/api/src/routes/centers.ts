@@ -7,6 +7,7 @@ import { type AppEnv, type Deps, audit, body, notFound, userDb } from "../contex
 const CENTER_COLS = [
   "id", "name", "address", "court_count", "color", "timezone", "booking_platform",
   "contact_email", "contact_phone", "contact_whatsapp", "payment_rule", "archived_at",
+  "court_mode", "playtomic_url", "court_alert_hours",
 ];
 
 export function centerRoutes(deps: Deps) {

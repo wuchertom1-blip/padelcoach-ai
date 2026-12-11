@@ -33,7 +33,8 @@ export type Card =
       totalCents: number;
       items: { bookingId: string; studentName: string; amountCents: number; startsAt: string; sessionName: string }[];
     }
-  | { type: "export"; from: string; to: string; rows: number; totalCents: number };
+  | { type: "export"; from: string; to: string; rows: number; totalCents: number }
+  | { type: "image"; url: string; format: "story" | "post"; caption: string; count: number };
 
 /** Calls the API itself with the caller's credentials: an agent has exactly the rights of the coach. */
 export type InternalApi = <T = any>(method: string, path: string, body?: unknown) => Promise<T>;
@@ -83,7 +84,7 @@ export interface Executed {
 
 interface BaseTool<S extends z.ZodType> {
   name: string;
-  agent: "planning" | "coach" | "admin";
+  agent: "planning" | "coach" | "admin" | "communication";
   description: string;
   schema: S;
 }
