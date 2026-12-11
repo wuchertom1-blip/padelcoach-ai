@@ -142,6 +142,8 @@ export interface ManagedBookingDto {
   priceCents: number;
   holdExpiresAt: string | null;
   lateCancel: boolean;
+  /** Still owed after the lesson and payable online (payment request from the coach). */
+  debtPayableOnline?: boolean;
   cancellation: { possible: boolean; free: boolean; deadline: string; freeHours: number };
   coachNote: { comment: string; tipUrl: string | null; sharedAt: string; ratings: { category: string; rating: number }[] } | null;
 }
@@ -404,6 +406,101 @@ export interface StudentProgressDto {
   goals: GoalDto[];
 }
 
+// ---- Phase 4: AI chat
+
+export type AiCard =
+  | {
+      type: "action";
+      actionId: string;
+      status: "proposed" | "executed" | "cancelled" | "failed" | "undone";
+      summary: string;
+      details: { label: string; value: string }[];
+      sensitive: boolean;
+      undoable: boolean;
+      error?: string | null;
+    }
+  | { type: "agenda"; title: string; items: { id: string; startsAt: string; endsAt: string; title: string; subtitle: string; color: string | null }[] }
+  | {
+      type: "student";
+      studentId: string;
+      name: string;
+      level: number | null;
+      lessonCount: number;
+      lastLessonAt: string | null;
+      topCategories: { name: string; average: number }[];
+      recentWork: { date: string; worked: string }[];
+    }
+  | { type: "chart"; title: string; unit: string; points: { label: string; value: number }[] }
+  | { type: "payments"; totalCents: number; items: { bookingId: string; studentName: string; amountCents: number; startsAt: string; sessionName: string }[] }
+  | { type: "export"; from: string; to: string; rows: number; totalCents: number };
+
+export type AiAgent = "orchestrator" | "planning" | "coach" | "admin";
+
+export interface AiMessageDto {
+  id: string;
+  role: "user" | "assistant";
+  agent: AiAgent | null;
+  text: string;
+  cards: AiCard[];
+  viaVoice?: boolean;
+  createdAt: string;
+}
+
+export interface AiConversationDto {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiChatResult {
+  conversationId: string;
+  message: AiMessageDto;
+}
+
+export interface AiChatHandlers {
+  onAgent?: (agent: AiAgent) => void;
+  onDelta?: (text: string) => void;
+  onCard?: (card: AiCard) => void;
+}
+
+export type AiActionCard = Extract<AiCard, { type: "action" }>;
+
+export interface AiJournalEntry extends AiActionCard {
+  agent: AiAgent;
+  tool: string;
+  autoExecuted: boolean;
+  conversationId: string | null;
+  decidedByName: string | null;
+  createdAt: string;
+  executedAt: string | null;
+  undoneAt: string | null;
+}
+
+export interface AiSettingsDto {
+  provider: string;
+  autoMode: boolean;
+  monthlyBudgetCents: number;
+  sharePrivateNotes: boolean;
+  usage: { month: string; requests: number; inputTokens: number; outputTokens: number; costCents: number };
+}
+
+/** Splits a server-sent-events buffer into complete events; returns the unfinished tail. */
+export function parseSse(buffer: string, emit: (event: string, data: string) => void): string {
+  const parts = buffer.split(/\r?\n\r?\n/);
+  const rest = parts.pop() ?? "";
+  for (const part of parts) {
+    let event = "message";
+    const data: string[] = [];
+    for (const line of part.split(/\r?\n/)) {
+      if (line.startsWith("event:")) event = line.slice(6).trim();
+      else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+    }
+    if (data.length) emit(event, data.join("\n"));
+  }
+  return rest;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -427,17 +524,73 @@ export interface ApiClientOptions {
 export function createApiClient(opts: ApiClientOptions) {
   const f = opts.fetchImpl ?? fetch;
 
-  async function request<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
+  async function send(method: string, path: string, body?: unknown, extra: Record<string, string> = {}, signal?: AbortSignal, fetcher: typeof fetch = f) {
     const headers: Record<string, string> = { "content-type": "application/json", ...extra };
     const token = opts.getToken ? await opts.getToken() : null;
     if (token) headers.authorization = `Bearer ${token}`;
     else if (opts.devUserId) headers["x-dev-user-id"] = opts.devUserId;
     if (opts.coachId && path.startsWith("/v1/")) headers["x-coach-id"] = opts.coachId;
-    const res = await f(`${opts.baseUrl.replace(/\/$/, "")}${path}`, {
+    return fetcher(`${opts.baseUrl.replace(/\/$/, "")}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
+  }
+
+  async function failure(res: Response): Promise<never> {
+    const text = await res.text();
+    let json: any = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(res.status, json?.error ?? `Erreur ${res.status}`, json?.details);
+  }
+
+  /**
+   * One chat turn, streamed when the platform's fetch exposes the response body
+   * (web; on iOS/Android pass expo/fetch as streamFetch). Otherwise the events arrive at the end.
+   */
+  async function chat(
+    input: { conversationId?: string | null; text: string; viaVoice?: boolean },
+    handlers: AiChatHandlers = {},
+    signal?: AbortSignal,
+    streamFetch?: typeof fetch,
+  ): Promise<AiChatResult> {
+    const res = await send("POST", "/v1/ai/chat", input, { accept: "text/event-stream" }, signal, streamFetch ?? f);
+    if (!res.ok) return failure(res);
+    let result: AiChatResult | null = null;
+    let error: ApiError | null = null;
+    const emit = (event: string, data: string) => {
+      const payload = JSON.parse(data);
+      if (event === "agent") handlers.onAgent?.(payload.agent);
+      else if (event === "delta") handlers.onDelta?.(payload.text);
+      else if (event === "card") handlers.onCard?.(payload);
+      else if (event === "done") result = payload;
+      else if (event === "error") error = new ApiError(payload.status ?? 500, payload.error);
+    };
+    const reader = res.body && typeof res.body.getReader === "function" ? res.body.getReader() : null;
+    if (reader) {
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer = parseSse(buffer + decoder.decode(value, { stream: true }), emit);
+      }
+      parseSse(`${buffer}\n\n`, emit);
+    } else {
+      parseSse(`${await res.text()}\n\n`, emit);
+    }
+    if (error) throw error;
+    if (!result) throw new ApiError(500, "Réponse interrompue");
+    return result;
+  }
+
+  async function request<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
+    const res = await send(method, path, body, extra);
     if (res.status === 204) return undefined as T;
     const text = await res.text();
     const json = text ? JSON.parse(text) : null;
@@ -537,6 +690,24 @@ export function createApiClient(opts: ApiClientOptions) {
     deleteGoal: (id: string) => request<void>("DELETE", `/v1/goals/${id}`),
     dashboard: () => request<DashboardDto>("GET", "/v1/dashboard"),
     myProgress: () => request<StudentProgressDto[]>("GET", "/v1/student/progress"),
+
+    // Phase 4: AI chat
+    aiChat: chat,
+    aiConversations: () => request<AiConversationDto[]>("GET", "/v1/ai/conversations"),
+    aiConversation: (id: string) => request<AiConversationDto & { messages: AiMessageDto[] }>("GET", `/v1/ai/conversations/${id}`),
+    deleteAiConversation: (id: string) => request<{ ok: true }>("DELETE", `/v1/ai/conversations/${id}`),
+    confirmAiAction: (id: string) => request<AiActionCard>("POST", `/v1/ai/actions/${id}/confirm`),
+    cancelAiAction: (id: string) => request<AiActionCard>("POST", `/v1/ai/actions/${id}/cancel`),
+    undoAiAction: (id: string) => request<AiActionCard>("POST", `/v1/ai/actions/${id}/undo`),
+    aiJournal: () => request<AiJournalEntry[]>("GET", "/v1/ai/actions"),
+    aiSettings: () => request<AiSettingsDto>("GET", "/v1/ai/settings"),
+    updateAiSettings: (input: { autoMode?: boolean; monthlyBudgetCents?: number; sharePrivateNotes?: boolean }) =>
+      request<{ ok: true }>("PATCH", "/v1/ai/settings", input),
+    accountingCsv: async (from: string, to: string) => {
+      const res = await send("GET", `/v1/payments/export?from=${from}&to=${to}`);
+      if (!res.ok) return failure(res);
+      return res.text();
+    },
 
     // Student space
     myBookings: () => request<StudentBookingDto[]>("GET", "/v1/student/bookings"),

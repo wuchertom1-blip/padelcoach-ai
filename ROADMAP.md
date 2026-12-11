@@ -7,8 +7,8 @@
 | 0 | Cadrage, architecture, schéma, maquettes | ✅ validée |
 | 1 | Cœur coach : auth, multi-centres, séances, dispos, agenda, créneaux libres, sync Google Agenda | ✅ livrée |
 | 2 | Réservation élèves, lien public, annulation, liste d'attente, rappels email, Stripe Connect, paiement sur place | ✅ livrée |
-| 3 | Fiche élève, historique, stats, catégories et notes, commentaires, plans de progression, tableau de bord | ✅ livrée (à valider) |
-| 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ⏳ à faire |
+| 3 | Fiche élève, historique, stats, catégories et notes, commentaires, plans de progression, tableau de bord | ✅ livrée |
+| 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ✅ livrée (à valider) |
 | 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ⏳ à faire |
 | 6 | Instagram et terrains : visuels, publication, notification des clubs, assistance Playtomic | ⏳ à faire |
 | 7 | Agents personnalisés, moteur d'automatisations | ⏳ à faire |
@@ -67,9 +67,26 @@
 - [x] Tableau de bord : encaissé / à encaisser / prévu (semaine, mois, par centre), remplissage des créneaux, élèves actifs, élèves à relancer avec message proposé, cours du jour, terrains à réserver
 - [x] Consultation hors ligne : agenda, fiches élèves et tableau de bord gardés 24 h sur l'appareil (effacés à la déconnexion)
 - [x] Données de démo : comptes rendus sur 3 mois avec progression, plans, objectifs, 2 élèves à relancer
-- [ ] Commentaire dicté à la voix, transcrit et rangé par l'IA — phase 4 (chat IA)
+- [x] Commentaire dicté à la voix, transcrit et rangé par l'IA — fait en phase 4 (« Cours avec Hugo terminé : … » dans le chat)
 - [ ] Conseils envoyés sur WhatsApp — phase 5
-- [ ] Packs de cours, factures PDF, export comptable — à placer (non listés dans les phases ; proposition : avec la phase 8)
+- [ ] Packs de cours, factures PDF — à placer (l'export comptable CSV est fait en phase 4) (non listés dans les phases ; proposition : avec la phase 8)
+
+## Phase 4 : détail
+
+- [x] Chat IA : onglet sur téléphone (+ bouton flottant), panneau latéral à côté de l'agenda sur PC (≥ 1200 px), conversations gardées
+- [x] Orchestrateur qui confie la demande au bon agent : Planification, Coach (pédagogie), Admin & paiements
+- [x] Planification : lister les cours, créneaux libres, ajouter des dispos récurrentes, déplacer un cours (et prévenir les élèves), noter le terrain comme réservé
+- [x] Coach : fiche et historique d'un élève (cours depuis une date, ce qui a été travaillé), compte rendu dicté, plan de N séances + objectif, conseil envoyé par email
+- [x] Admin : qui doit de l'argent, encaissement sur place, liens de paiement par email (paiement en ligne de la dette depuis « Ma réservation »), export comptable CSV
+- [x] Cartes de confirmation Valider / Modifier / Annuler ; mode automatique en option (sauf messages aux élèves et paiements, toujours confirmés)
+- [x] Éléments riches : mini-agenda, fiche élève, graphique, liste de paiements, export
+- [x] Journal d'audit des actions IA (qui a validé, automatique ou non) avec « Défaire » pour les actions réversibles
+- [x] Budget IA mensuel par coach, suivi des requêtes et du coût ; notes privées non envoyées au modèle par défaut
+- [x] Les agents passent par les mêmes endpoints que l'app, avec les droits du coach (RLS) ; protection contre l'injection (résultats d'outils traités comme des données, écritures toujours confirmées)
+- [x] Mode vocal : dictée (appui long ou appui court jusqu'au silence), transcription en direct, réponses lues pendant qu'elles s'écrivent, interruption, mains libres, choix de la voix
+- [x] Modèle de démo sans clé (réponses programmées pour les 6 exemples du cahier des charges) ; Claude dès que `LLM_PROVIDER=anthropic`
+- [ ] Agents Réservation élèves et Communication — phase 5 (WhatsApp)
+- [ ] Transcription côté serveur (pour les navigateurs sans dictée, ex. Firefox) — si besoin après tests terrain
 
 ## Parité des plateformes
 
@@ -92,6 +109,11 @@
 | Plan, objectifs, ajout d'élève | ✅ code | ✅ code | ✅ testé e2e |
 | Tableau de bord | ✅ code | ✅ code | ✅ testé e2e |
 | Consultation hors ligne | ✅ AsyncStorage | ✅ AsyncStorage | ✅ localStorage |
+| Chat IA, cartes, journal | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
+| Panneau assistant à côté de l'agenda | — (téléphone : onglet) | — | ✅ testé e2e (PC) |
+| Réponses streamées | ✅ expo/fetch | ✅ expo/fetch | ✅ fetch |
+| Dictée vocale | ✅ build de dev requis (expo-speech-recognition) | ✅ build de dev requis | ✅ Chrome, Edge, Safari (pas Firefox) |
+| Réponses à voix haute, choix de la voix | ✅ expo-speech | ✅ expo-speech | ✅ speechSynthesis |
 | Mode sombre | ✅ | ✅ | ✅ |
 
 « code » = même code partagé, compilé pour la plateforme, pas encore vérifié sur un vrai appareil. À faire avant validation : un passage sur un iPhone et un Android via Expo Go ou un build de développement.

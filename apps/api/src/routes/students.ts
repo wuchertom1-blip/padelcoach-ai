@@ -24,6 +24,7 @@ const planPatchSchema = z.object({
   shared: z.boolean().optional(),
   archived: z.boolean().optional(),
 });
+const messageSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 const newSessionSchema = z.object({ title: z.string().trim().min(1).max(120), categoryIds: z.array(z.string().uuid()).max(12).default([]) });
 
 async function requireStudent(tx: Tx, coachId: string, studentId: string) {
@@ -404,6 +405,30 @@ export function studentRoutes(deps: Deps) {
       if (!g) notFound("Objectif");
     });
     return c.body(null, 204);
+  });
+
+  /** A short message from the coach (tip, exercise), by email. */
+  r.post("/students/:id/messages", async (c) => {
+    const input = await body(c, messageSchema);
+    const id = c.req.param("id");
+    const coachId = c.get("coachId");
+    const to = await userDb(deps, c, async (tx) => {
+      const [row] = await tx`
+        select s.email, s.first_name, co.display_name from coach_students cs join students s on s.id = cs.student_id
+        join coaches co on co.id = cs.coach_id where cs.coach_id = ${coachId} and cs.student_id = ${id}`;
+      if (!row) notFound("Élève");
+      await audit(tx, { coachId, userId: userIdOf(c), action: "message", entity: "student", entityId: id, after: { length: input.text.length } });
+      return row!;
+    });
+    if (!to.email) throw new HTTPException(409, { message: `Pas d'email pour ${to.firstName as string}` });
+    const sent = await sendEmail(deps, {
+      coachId,
+      kind: "coach_tip",
+      to: to.email as string,
+      subject: `Un conseil de ${to.displayName as string}`,
+      text: `Bonjour ${to.firstName as string},\n\n${input.text}\n\n${to.displayName as string} · via PadelCoach AI`,
+    });
+    return c.json({ sent, to: to.email });
   });
 
   return r;

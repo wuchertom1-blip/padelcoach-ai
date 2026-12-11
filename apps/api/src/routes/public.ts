@@ -8,6 +8,7 @@ import { loadScheduling } from "../scheduling.js";
 import {
   cancelBooking,
   createPublicBooking,
+  isPayableDebt,
   loadBooking,
   readBookingToken,
   retryCheckout,
@@ -162,6 +163,7 @@ export function publicRoutes(deps: Deps) {
         group by n.id`;
       return n ?? null;
     });
+    const [coachPay] = await deps.sql`select stripe_charges_enabled from coaches where id = ${d.coachId}`;
     return c.json({
       id: d.bookingId,
       coach: { name: d.coachName, slug: d.coachSlug, timezone: d.timezone },
@@ -173,6 +175,8 @@ export function publicRoutes(deps: Deps) {
       priceCents: d.priceCents,
       holdExpiresAt: d.holdExpiresAt,
       lateCancel: d.lateCancel,
+      /** Money still owed after the lesson, payable online when the coach accepts online payments. */
+      debtPayableOnline: isPayableDebt(d) && d.status !== "booked" && Boolean(coachPay?.stripeChargesEnabled),
       coachNote: note,
       cancellation: {
         possible: (d.status === "booked" || d.status === "pending_payment") && d.startsAt > now,

@@ -3,11 +3,15 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { type AppEnv, type Deps, audit, body, notFound, userDb } from "../context.js";
 import { asSystem } from "../db.js";
-import { bookingToken, cancelBooking, cancelLesson } from "../services/booking.js";
+import { formatEuros } from "@padelcoach/core";
+import { DateTime } from "luxon";
+import { bookingToken, cancelBooking, cancelLesson, isPayableDebt, loadBooking } from "../services/booking.js";
+import { compose, manageUrl, sendEmail } from "../services/notify.js";
 
 const markPaidSchema = z.object({ method: z.enum(["cash", "card_on_site", "transfer"]) });
 const attendanceSchema = z.object({ status: z.enum(["booked", "attended", "no_show"]) });
 const cancelLessonSchema = z.object({ reason: z.string().trim().max(200).optional() });
+const exportQuerySchema = z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 const addStudentSchema = z.object({ studentId: z.string().uuid() });
 
 /** Coach side of bookings and payments (RLS: only the coach's own rows). */
@@ -229,6 +233,76 @@ export function bookingRoutes(deps: Deps) {
       if (!b) notFound("Réservation");
     });
     return c.json({ url: `${deps.env.APP_PUBLIC_URL}/b/${bookingToken(deps, c.req.param("id"))}` });
+  });
+
+  /** Emails the student a link to pay what they owe (online when the coach accepts it). At most once a day per booking. */
+  r.post("/bookings/:id/payment-request", async (c) => {
+    const id = c.req.param("id");
+    await userDb(deps, c, async (tx) => {
+      const [b] = await tx`select id from bookings where id = ${id} and coach_id = ${c.get("coachId")}`;
+      if (!b) notFound("Réservation");
+    });
+    const d = await asSystem(deps.sql, (tx) => loadBooking(tx, id));
+    if (!d || !isPayableDebt(d)) throw new HTTPException(409, { message: "Rien à payer pour cette réservation" });
+    if (!d.email) throw new HTTPException(409, { message: `Pas d'email pour ${d.firstName}` });
+    const m = compose("payment_request", d, { firstName: d.firstName, manageUrl: manageUrl(deps, bookingToken(deps, id)) });
+    const sent = await sendEmail(deps, {
+      coachId: c.get("coachId"),
+      kind: "payment_request",
+      to: d.email,
+      ...m,
+      dedupeKey: `payment_request:${id}:${new Date().toISOString().slice(0, 10)}`,
+    });
+    return c.json({ sent, to: d.email, amountCents: d.priceCents });
+  });
+
+  /** Accounting export: one CSV row per payment received or refunded between two days (coach's time zone). */
+  r.get("/payments/export", async (c) => {
+    const q = exportQuerySchema.parse(c.req.query());
+    const rows = await userDb(deps, c, async (tx) => {
+      const [coach] = await tx`select timezone from coaches where id = ${c.get("coachId")}`;
+      const zone = coach!.timezone as string;
+      const from = DateTime.fromISO(q.from, { zone }).startOf("day").toISO()!;
+      const to = DateTime.fromISO(q.to, { zone }).endOf("day").toISO()!;
+      return tx`
+        select coalesce(p.paid_at, p.created_at) as paid_at, p.provider, p.status, p.amount_cents, p.platform_fee_cents,
+               s.first_name, s.last_name, st.name as session_name, ce.name as center_name, l.starts_at
+        from payments p
+        left join bookings b on b.id = p.booking_id
+        left join students s on s.id = b.student_id
+        left join lessons l on l.id = b.lesson_id
+        left join session_types st on st.id = l.session_type_id
+        left join centers ce on ce.id = l.center_id
+        where p.coach_id = ${c.get("coachId")} and p.status in ('succeeded', 'refunded')
+          and coalesce(p.paid_at, p.created_at) between ${from} and ${to}
+        order by coalesce(p.paid_at, p.created_at)`;
+    });
+    const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+    const lines = [
+      ["Date", "Élève", "Séance", "Centre", "Date du cours", "Moyen", "Statut", "Montant (€)", "Commission (€)", "Net (€)"].map(cell).join(";"),
+      ...rows.map((r) =>
+        [
+          (r.paidAt as Date).toISOString().slice(0, 10),
+          `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim(),
+          r.sessionName,
+          r.centerName,
+          r.startsAt ? (r.startsAt as Date).toISOString().slice(0, 10) : "",
+          ({ cash: "Espèces", card_on_site: "CB sur place", transfer: "Virement" } as Record<string, string>)[r.provider as string] ?? "En ligne",
+          r.status === "refunded" ? "Remboursé" : "Payé",
+          euros(r.amountCents as number),
+          euros(r.platformFeeCents as number),
+          euros((r.amountCents as number) - (r.platformFeeCents as number)),
+        ]
+          .map(cell)
+          .join(";"),
+      ),
+    ];
+    const total = rows.filter((r) => r.status === "succeeded").reduce((s, r) => s + (r.amountCents as number) - (r.platformFeeCents as number), 0);
+    if (c.req.query("format") === "json") return c.json({ rows: rows.length, totalCents: total, totalLabel: formatEuros(total) });
+    c.header("content-type", "text/csv; charset=utf-8");
+    c.header("content-disposition", `attachment; filename="paiements-${q.from}-${q.to}.csv"`);
+    return c.body(`\uFEFF${lines.join("\r\n")}\r\n`);
   });
 
   return r;

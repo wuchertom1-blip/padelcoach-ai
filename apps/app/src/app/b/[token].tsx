@@ -74,6 +74,12 @@ export default function ManageBooking() {
             <Button testID="pay-now" title={t("manage.pay", { price })} onPress={() => pay.mutate()} loading={pay.isPending} />
             {pay.error ? <ErrorView error={pay.error} /> : null}
           </>
+        ) : b.debtPayableOnline ? (
+          <>
+            <Body>{t("manage.debt", { price })}</Body>
+            <Button testID="pay-now" title={t("manage.pay", { price })} onPress={() => pay.mutate()} loading={pay.isPending} />
+            {pay.error ? <ErrorView error={pay.error} /> : null}
+          </>
         ) : b.status !== "cancelled" || b.lateCancel ? (
           <Body>{t("manage.payOnSite", { price })}</Body>
         ) : null}

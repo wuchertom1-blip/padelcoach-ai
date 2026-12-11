@@ -5,6 +5,7 @@ import { authMiddleware } from "./auth.js";
 import type { AppEnv, Deps } from "./context.js";
 import { asUser } from "./db.js";
 import { agendaRoutes } from "./routes/agenda.js";
+import { aiRoutes } from "./routes/ai.js";
 import { bookingRoutes } from "./routes/bookings.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
 import { paymentPublicRoutes } from "./routes/payments-public.js";
@@ -62,6 +63,7 @@ export function createApp(deps: Deps) {
   app.use("/public/*", rateLimit(120, 60_000));
   app.use("/dev/*", rateLimit(60, 60_000));
   app.use("/internal/*", rateLimit(30, 60_000));
+  app.use("/v1/ai/chat", rateLimit(30, 60_000));
   app.route("/", publicIntegrationRoutes(deps));
   app.route("/", publicRoutes(deps));
   app.route("/", paymentPublicRoutes(deps));
@@ -92,6 +94,7 @@ export function createApp(deps: Deps) {
   v1.route("/", studentRoutes(deps));
   v1.route("/", bookingRoutes(deps));
   v1.route("/", dashboardRoutes(deps));
+  v1.route("/", aiRoutes(deps, () => app));
 
   app.route("/v1", v1);
   return app;
