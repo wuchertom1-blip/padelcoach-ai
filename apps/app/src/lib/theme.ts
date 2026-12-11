@@ -1,49 +1,49 @@
 import { useColorScheme } from "react-native";
 
 /**
- * Design tokens: "terre battue". Cream paper, clay orange, deep court green, as on a clay court in spring.
+ * Design tokens: black and white, with a clay-orange accent (active menu item).
  * Big touch targets (min 48 px), high contrast (every text pair ≥ 4.5:1), light and dark themes.
  */
 const palette = {
   dark: {
-    bg: "#0F1712",
-    surface: "#16211A",
-    surfaceAlt: "#1E2C23",
-    border: "#2C3D32",
-    text: "#F2EBDD",
-    textMuted: "#A9B2A3",
-    primary: "#E07A4A",
-    primaryText: "#1F0C04",
+    bg: "#0E0E0E",
+    surface: "#171717",
+    surfaceAlt: "#222222",
+    border: "#2E2E2E",
+    text: "#FAFAFA",
+    textMuted: "#A3A3A3",
+    primary: "#FAFAFA",
+    primaryText: "#0E0E0E",
     danger: "#F08A80",
     warning: "#E8B04B",
-    personal: "#6E7A70",
-    gridLine: "#1F2B23",
-    /** Navigation (sidebar, tab bar): deep court green. */
-    nav: "#0B2A1B",
-    navText: "#F2EBDD",
-    navMuted: "#8FAA97",
+    personal: "#6B6B6B",
+    gridLine: "#1F1F1F",
+    /** Navigation (sidebar, tab bar). */
+    nav: "#000000",
+    navText: "#FAFAFA",
+    navMuted: "#9A9A9A",
     navActive: "#E8956C",
     /** Text on a colored agenda block. */
-    onBlock: "#1E1A14",
+    onBlock: "#141414",
   },
   light: {
-    bg: "#F4EDE1",
-    surface: "#FFFBF4",
-    surfaceAlt: "#EDE3D3",
-    border: "#DDD0BC",
-    text: "#1E2A22",
-    textMuted: "#6B6558",
-    primary: "#B4441B",
+    bg: "#F4F4F3",
+    surface: "#FFFFFF",
+    surfaceAlt: "#EDEDEC",
+    border: "#DEDEDC",
+    text: "#111111",
+    textMuted: "#5E5E5E",
+    primary: "#111111",
     primaryText: "#FFFFFF",
     danger: "#A61B1B",
     warning: "#8A5A00",
-    personal: "#A39886",
-    gridLine: "#E6DCCB",
-    nav: "#0F3B26",
-    navText: "#F4EDE1",
-    navMuted: "#9DB8A6",
+    personal: "#A3A3A3",
+    gridLine: "#E7E7E5",
+    nav: "#111111",
+    navText: "#FFFFFF",
+    navMuted: "#A3A3A3",
     navActive: "#E8956C",
-    onBlock: "#1E1A14",
+    onBlock: "#141414",
   },
 };
 
@@ -57,7 +57,7 @@ export const font = { sm: 13, md: 15, lg: 17, xl: 22, xxl: 28 };
 export const touch = 48;
 
 /** Club colors: earthy tones, all readable with dark text (onBlock). */
-export const CENTER_COLORS = ["#D9774B", "#4E9A6B", "#D4A246", "#6F8FB8", "#A87AA8", "#4FA3A0", "#D08A80", "#C9B48A"];
+export const CENTER_COLORS = ["#D9774B", "#6F8FB8", "#D4A246", "#A87AA8", "#4FA3A0", "#D08A80", "#C9B48A", "#4E9A6B"];
 
 export function useColors(): Colors {
   const scheme = useColorScheme();

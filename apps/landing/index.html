@@ -12,8 +12,8 @@
 <meta name="app-url" content="https://app.padelcoach.app">
 <link rel="icon" href="assets/favicon.png">
 <style>
-:root{--bg:#F4EDE1;--surface:#FFFBF4;--border:#DDD0BC;--text:#1E2A22;--muted:#6B6558;--primary:#B4441B;--on-primary:#FFFFFF;--green:#0F3B26}
-@media (prefers-color-scheme: dark){:root{--bg:#0F1712;--surface:#16211A;--border:#2C3D32;--text:#F2EBDD;--muted:#A9B2A3;--primary:#E07A4A;--on-primary:#1F0C04;--green:#0B2A1B}}
+:root{--bg:#FFFFFF;--surface:#F6F6F5;--border:#E4E4E2;--text:#111111;--muted:#5E5E5E;--primary:#111111;--on-primary:#FFFFFF;--accent:#C4562A}
+@media (prefers-color-scheme: dark){:root{--bg:#0E0E0E;--surface:#171717;--border:#2E2E2E;--text:#FAFAFA;--muted:#A3A3A3;--primary:#FAFAFA;--on-primary:#0E0E0E;--accent:#E8956C}}
 @font-face{font-family:Fraunces;src:url(assets/fraunces-600.ttf) format("truetype");font-weight:600;font-display:swap}
 h1,h2,h3,.logo{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -23,7 +23,7 @@ a{color:inherit}
 header{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
 nav{display:flex;align-items:center;gap:20px;height:60px}
 .logo{font-weight:600;font-size:18px;text-decoration:none;display:flex;align-items:center;gap:8px}
-.logo span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--primary);color:var(--on-primary);font-size:15px}
+.logo span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;font-size:15px}
 nav .links{margin-left:auto;display:flex;gap:18px;align-items:center}
 nav .links a{text-decoration:none;color:var(--muted);font-size:15px}
 nav .links a.btn{color:var(--on-primary)}

@@ -35,11 +35,11 @@ export function paymentPublicRoutes(deps: Deps) {
     const id = esc(c.req.param("id"));
     return c.html(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Paiement test</title><style>
-body{font-family:system-ui,sans-serif;background:#0F1712;color:#F2EBDD;display:grid;place-items:center;min-height:100vh;margin:0}
-.card{background:#16211A;padding:28px;border-radius:16px;max-width:380px;width:90%}
+body{font-family:system-ui,sans-serif;background:#0E0E0E;color:#FAFAFA;display:grid;place-items:center;min-height:100vh;margin:0}
+.card{background:#171717;padding:28px;border-radius:16px;max-width:380px;width:90%}
 .badge{background:#f59e0b;color:#111;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
-h1{font-size:28px;margin:16px 0 4px}p{color:#A9B2A3}button{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px}
-.pay{background:#E07A4A;color:#1F0C04}.cancel{background:transparent;color:#A9B2A3;border:1px solid #2C3D32}
+h1{font-size:28px;margin:16px 0 4px}p{color:#A3A3A3}button{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px}
+.pay{background:#FAFAFA;color:#0E0E0E}.cancel{background:transparent;color:#A3A3A3;border:1px solid #2E2E2E}
 </style></head><body><div class="card"><span class="badge">MODE TEST · aucun débit réel</span>
 <h1>${esc(amount)}</h1><p>${esc(co.description)}</p><p>${esc(co.customerEmail ?? "")}</p>
 ${co.status === "open" ? `<form method="post" action="/dev/checkout/${id}/pay"><button class="pay" type="submit">Payer ${esc(amount)}</button></form>

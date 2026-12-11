@@ -69,7 +69,7 @@ export async function seed(url: string): Promise<void> {
                 'accueil@padelclub-lyon.example', '+33600000001', 'in_app', 'playtomic_assist') returning id`;
       const [villeurbanne] = await tx`
         insert into centers (coach_id, name, address, court_count, color, booking_platform, contact_email, payment_rule, court_mode)
-        values (${coachId}, 'Urban Padel Villeurbanne', '5 avenue des Sports, 69100 Villeurbanne', 4, '#4E9A6B', 'other',
+        values (${coachId}, 'Urban Padel Villeurbanne', '5 avenue des Sports, 69100 Villeurbanne', 4, '#6F8FB8', 'other',
                 'contact@urbanpadel.example', 'on_site', 'notify_club') returning id`;
       const centerIds = [lyon!.id as string, villeurbanne!.id as string];
       for (const [i, id] of centerIds.entries()) {

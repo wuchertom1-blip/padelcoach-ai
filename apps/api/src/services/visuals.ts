@@ -77,7 +77,7 @@ export async function renderSlotsVisual(input: VisualInput): Promise<Buffer> {
   const days = groupSlots(input.slots, input.zone, maxDays);
   const big = input.format === "story";
   const pad = 72;
-  const tree = h("div", { width, height, display: "flex", backgroundColor: "#0F2A1C", color: "#F4EDE1", fontFamily: "Inter" }, [
+  const tree = h("div", { width, height, display: "flex", backgroundColor: "#111111", color: "#FAFAFA", fontFamily: "Inter" }, [
     h("div", { display: "flex", flexDirection: "column", width: width - 2 * pad, height: height - 2 * pad, margin: pad }, [
       h("div", { display: "flex", flexDirection: "column", backgroundColor: input.color, color: fg, borderRadius: 40, padding: "48px 56px", marginBottom: 48 }, [
         h("div", { fontSize: 34, fontWeight: 700, opacity: 0.85 }, input.coachName),
@@ -92,15 +92,15 @@ export async function renderSlotsVisual(input: VisualInput): Promise<Buffer> {
                 h("div", { fontSize: big ? 46 : 40, fontWeight: 800, color: input.color }, d.day),
                 ...d.centers.map((c) =>
                   h("div", { display: "flex", flexDirection: "row", alignItems: "baseline", gap: 18 }, [
-                    h("div", { fontSize: big ? 36 : 32, fontWeight: 700, color: "#D8E2D6" }, c.name),
+                    h("div", { fontSize: big ? 36 : 32, fontWeight: 700, color: "#D4D4D4" }, c.name),
                     h("div", { fontSize: big ? 40 : 34, fontWeight: 700 }, c.times.join("  ·  ")),
                   ]),
                 ),
               ]),
             )
-          : [h("div", { fontSize: 48, fontWeight: 700, color: "#D8E2D6" }, "Complet cette semaine, merci à tous !")],
+          : [h("div", { fontSize: 48, fontWeight: 700, color: "#D4D4D4" }, "Complet cette semaine, merci à tous !")],
       ),
-      h("div", { display: "flex", backgroundColor: "#173A28", borderRadius: 32, padding: "36px 44px", fontSize: 36, fontWeight: 700 }, input.footer),
+      h("div", { display: "flex", backgroundColor: "#1E1E1E", borderRadius: 32, padding: "36px 44px", fontSize: 36, fontWeight: 700 }, input.footer),
     ]),
   ]);
   const svg = await satori(tree as never, { width, height, fonts: loadFonts() });

@@ -19,7 +19,7 @@ export function Bubble({ m, onPick }: { m: WaMessageDto; onPick?: (row: RowItem)
       style={{
         alignSelf: mine ? "flex-end" : "flex-start",
         maxWidth: "88%",
-        backgroundColor: mine ? (m.status === "draft" ? c.surfaceAlt : c.nav) : c.surfaceAlt,
+        backgroundColor: mine ? (m.status === "draft" ? c.surfaceAlt : c.primary) : c.surfaceAlt,
         borderRadius: 12,
         padding: 10,
         gap: 6,
@@ -30,7 +30,7 @@ export function Bubble({ m, onPick }: { m: WaMessageDto; onPick?: (row: RowItem)
       }}
     >
       <Row style={{ flexWrap: "wrap" }}>
-        {m.viaVoice ? <Ionicons name="mic" size={14} color={mine ? c.navText : c.textMuted} /> : null}
+        {m.viaVoice ? <Ionicons name="mic" size={14} color={mine ? c.primaryText : c.textMuted} /> : null}
         {m.author === "coach" ? <Badge label={t("whatsapp.byCoach")} /> : null}
         {m.status === "draft" ? <Badge label={t("whatsapp.draft")} tone="warning" /> : null}
         {m.status === "edited" ? <Badge label={t("whatsapp.edited")} /> : null}
@@ -38,7 +38,7 @@ export function Bubble({ m, onPick }: { m: WaMessageDto; onPick?: (row: RowItem)
         {m.status === "failed" ? <Badge label={t("whatsapp.failed")} tone="danger" /> : null}
         {m.kind === "template" ? <Badge label={t("whatsapp.template")} /> : null}
       </Row>
-      {m.text ? <Text style={{ color: mine && m.status !== "draft" ? c.navText : c.text, fontSize: 15 }}>{m.text}</Text> : null}
+      {m.text ? <Text style={{ color: mine && m.status !== "draft" ? c.primaryText : c.text, fontSize: 15 }}>{m.text}</Text> : null}
       {rows.length ? (
         <Row style={{ flexWrap: "wrap" }}>
           {rows.map((r) => (
