@@ -1,0 +1,31 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { Body, Button, Card, Row, Screen } from "../../components/ui";
+import { useAuth } from "../../lib/auth";
+import { useColors } from "../../lib/theme";
+
+export default function MoreScreen() {
+  const { t } = useTranslation();
+  const { signOut } = useAuth();
+  const c = useColors();
+  const items = [
+    { label: t("menu.centers"), icon: "business" as const, href: "/centers", testID: "menu-centers" },
+    { label: t("menu.sessionTypes"), icon: "tennisball" as const, href: "/session-types", testID: "menu-session-types" },
+    { label: t("menu.availability"), icon: "time" as const, href: "/availability", testID: "menu-availability" },
+    { label: t("menu.settings"), icon: "settings" as const, href: "/settings", testID: "menu-settings" },
+  ];
+  return (
+    <Screen testID="more-screen">
+      {items.map((i) => (
+        <Card key={i.href} testID={i.testID} onPress={() => router.push(i.href as never)}>
+          <Row>
+            <Ionicons name={i.icon} size={22} color={c.primary} />
+            <Body style={{ fontWeight: "600" }}>{i.label}</Body>
+          </Row>
+        </Card>
+      ))}
+      <Button title={t("auth.logout")} variant="ghost" onPress={signOut} />
+    </Screen>
+  );
+}
