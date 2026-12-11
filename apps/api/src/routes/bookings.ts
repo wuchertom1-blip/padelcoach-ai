@@ -159,8 +159,8 @@ export function bookingRoutes(deps: Deps) {
         join centers ce on ce.id = l.center_id
         join session_types st on st.id = l.session_type_id
         where b.coach_id = ${c.get("coachId")} and b.payment_status = 'pending' and b.price_cents > 0
-          and l.starts_at < now() + interval '1 day'
-          and (b.status in ('booked', 'attended', 'no_show') or (b.status = 'cancelled' and b.late_cancel))
+          -- Lessons already started; a late cancellation is due even if the lesson is still to come.
+          and ((l.starts_at <= now() and b.status in ('booked', 'attended', 'no_show')) or (b.status = 'cancelled' and b.late_cancel))
           and l.status <> 'cancelled'
         order by l.starts_at desc limit 200`),
     ),

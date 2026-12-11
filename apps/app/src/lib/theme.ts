@@ -1,3 +1,5 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useSyncExternalStore } from "react";
 import { useColorScheme } from "react-native";
 
 /**
@@ -59,9 +61,43 @@ export const touch = 48;
 /** Club colors: earthy tones, all readable with dark text (onBlock). */
 export const CENTER_COLORS = ["#D9774B", "#6F8FB8", "#D4A246", "#A87AA8", "#4FA3A0", "#D08A80", "#C9B48A", "#4E9A6B"];
 
+/** Theme chosen in the settings: follow the device (auto), or always light / dark. Kept on the device. */
+export type ThemePreference = "auto" | "light" | "dark";
+const THEME_KEY = "padelcoach.theme";
+let preference: ThemePreference = "auto";
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+const getPreference = () => preference;
+
+export function setThemePreference(p: ThemePreference): void {
+  preference = p;
+  listeners.forEach((fn) => fn());
+  void AsyncStorage.setItem(THEME_KEY, p).catch(() => undefined);
+}
+
+/** Reads the saved choice once at start-up. */
+export async function loadThemePreference(): Promise<void> {
+  const saved = await AsyncStorage.getItem(THEME_KEY).catch(() => null);
+  if (saved === "light" || saved === "dark" || saved === "auto") setThemePreference(saved);
+}
+
+export function useThemePreference(): ThemePreference {
+  return useSyncExternalStore(subscribe, getPreference, getPreference);
+}
+
+/** The scheme actually shown: the user's choice, or the device setting in auto mode. */
+export function useScheme(): "light" | "dark" {
+  const device = useColorScheme();
+  const p = useThemePreference();
+  if (p !== "auto") return p;
+  return device === "light" ? "light" : "dark";
+}
+
 export function useColors(): Colors {
-  const scheme = useColorScheme();
-  return scheme === "light" ? palette.light : palette.dark;
+  return useScheme() === "light" ? palette.light : palette.dark;
 }
 
 /** Hex color with alpha, e.g. withAlpha("#D9774B", 0.2). */

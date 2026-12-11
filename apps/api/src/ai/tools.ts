@@ -205,6 +205,19 @@ const moveLesson = write({
     const start = DateTime.fromJSDate(l.startsAt as Date, { zone: ctx.zone });
     const newStart = localToIso(input.newDate, input.newTime ?? start.toFormat("HH:mm"), ctx.zone);
     const students = (l.students as { name: string }[]).map((s) => s.name);
+    // Check before showing the card: a move that clashes is refused now, not after the coach says yes.
+    const check = await ctx.api<{ conflicts: { reason: string; startsAt: string; sessionName: string; centerName: string }[] }>(
+      "POST",
+      `/v1/lessons/${l.id as string}/check-move`,
+      { startsAt: newStart },
+    );
+    if (check.conflicts.length > 0) {
+      const clash = check.conflicts
+        .map((x) => `${x.sessionName} à ${x.centerName}, ${fmtWhen(new Date(x.startsAt).toISOString(), ctx.zone)}${x.reason === "travel" ? " (pas le temps de trajet)" : ""}`)
+        .join(" ; ");
+      throw new ToolError(`Impossible de déplacer ce cours au ${fmtWhen(newStart, ctx.zone)} : conflit avec ${clash}. Propose un autre horaire.`);
+    }
+    const group = students.length > 1;
     return {
       summary: `Déplacer ${lessonTitle(l)} au ${fmtWhen(newStart, ctx.zone)}${input.notify && students.length ? " et prévenir par email" : ""}`,
       details: [
@@ -212,6 +225,7 @@ const moveLesson = write({
         { label: "Avant", value: fmtWhen((l.startsAt as Date).toISOString(), ctx.zone) },
         { label: "Après", value: fmtWhen(newStart, ctx.zone) },
         { label: "Élèves", value: students.join(", ") || "aucun" },
+        ...(group ? [{ label: "Attention", value: `cours collectif : les ${students.length} élèves sont déplacés` }] : []),
         { label: "Prévenir", value: input.notify ? "oui, par email" : "non" },
       ],
       plan: { lessonId: l.id, startsAt: newStart, previousStartsAt: (l.startsAt as Date).toISOString(), notify: input.notify && students.length > 0 },

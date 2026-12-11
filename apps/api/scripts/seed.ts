@@ -170,11 +170,18 @@ export async function seed(url: string): Promise<void> {
             while (chosen.size < Math.min(seats, pool.length)) chosen.add(pool[Math.floor(rand() * pool.length)]!);
             for (const studentId of chosen) {
               const paid = !future && rand() < 0.9;
-              await tx`
+              const [booking] = await tx`
                 insert into bookings (coach_id, lesson_id, student_id, status, payment_mode, payment_status, price_cents)
                 values (${coachId}, ${lesson!.id as string}, ${studentId},
                         ${future ? "booked" : rand() < 0.95 ? "attended" : "no_show"},
-                        ${centerIndex === 0 ? "in_app" : "on_site"}, ${paid ? "paid" : "pending"}, ${s.prices[centerIndex]!})`;
+                        ${centerIndex === 0 ? "in_app" : "on_site"}, ${paid ? "paid" : "pending"}, ${s.prices[centerIndex]!})
+                returning id`;
+              // A paid booking has its payment, so the dashboard counts what was collected.
+              if (paid && s.prices[centerIndex]! > 0) {
+                await tx`
+                  insert into payments (coach_id, booking_id, provider, amount_cents, status, paid_at)
+                  values (${coachId}, ${booking!.id as string}, ${centerIndex === 0 ? "fake" : "cash"}, ${s.prices[centerIndex]!}, 'succeeded', ${lessonEnd.toISO()!})`;
+              }
             }
             cursor = lessonEnd;
           }

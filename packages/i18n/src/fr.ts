@@ -449,6 +449,10 @@ export const fr = {
   },
   settings: {
     title: "Réglages",
+    appearance: "Apparence",
+    themeAuto: "Auto",
+    themeLight: "Clair",
+    themeDark: "Sombre",
     coach: "Mon espace coach",
     travelDefault: "Trajet par défaut entre deux centres (min)",
     minNotice: "Délai minimum avant réservation (min)",
@@ -538,6 +542,7 @@ export const fr = {
     confirm: "Réserver",
     confirmPay: "Réserver et payer",
     cancelTerms: "Annulation gratuite jusqu'à {{hours}} h avant le cours.",
+    cancelTermsLate: "Ce cours a lieu dans moins de {{hours}} h : il ne pourra plus être annulé gratuitement une fois réservé.",
     required: "Remplis tous les champs",
     consentRequired: "Coche l'accord pour continuer",
     redirecting: "Redirection vers le paiement…",
