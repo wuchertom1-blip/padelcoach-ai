@@ -123,8 +123,8 @@ export async function seed(url: string): Promise<void> {
           returning id`;
         studentIds.push(st!.id as string);
         await tx`
-          insert into coach_students (coach_id, student_id, goals, whatsapp_consent_at)
-          values (${coachId}, ${st!.id as string}, '', now())`;
+          insert into coach_students (coach_id, student_id, goals, whatsapp_consent_at, level, dominant_hand, side)
+          values (${coachId}, ${st!.id as string}, '', now(), ${level}, ${hand}, ${side})`;
       }
 
       // Lessons: 3 months back, 3 weeks ahead, inside the availability rules.
@@ -162,7 +162,9 @@ export async function seed(url: string): Promise<void> {
             lessons++;
             const seats = s.max === 1 ? 1 : 3 + Math.floor(rand() * 2);
             const chosen = new Set<string>();
-            while (chosen.size < seats) chosen.add(studentIds[Math.floor(rand() * studentIds.length)]!);
+            // The last two students stopped coming 6 weeks ago (they show up in "à relancer").
+            const pool = cursor < today.minus({ days: 45 }) ? studentIds : studentIds.slice(0, -2);
+            while (chosen.size < Math.min(seats, pool.length)) chosen.add(pool[Math.floor(rand() * pool.length)]!);
             for (const studentId of chosen) {
               const paid = !future && rand() < 0.9;
               await tx`
@@ -174,6 +176,59 @@ export async function seed(url: string): Promise<void> {
             cursor = lessonEnd;
           }
         }
+      }
+
+      // Lesson reports: ratings that improve over time, some comments shared with the student.
+      const cats = await tx`select id, name from skill_categories where coach_id = ${coachId} order by position`;
+      const catId = (name: string) => cats.find((c) => c.name === name)!.id as string;
+      const focus = [["Volée", "Bandeja", "Placement"], ["Víbora", "Smash", "Sortie de vitre"], ["Lob", "Retour", "Stratégie"], ["Service", "Volée", "Mental"]];
+      const COMMENTS = [
+        "Bonne séance, la préparation est plus rapide.",
+        "Attention à rester bas sur les jambes en défense.",
+        "Gros progrès sur le placement au filet.",
+        "Encore trop de fautes directes en fin de séance : travailler la régularité.",
+        "Très bonne intensité, on garde ce rythme.",
+        "La bandeja part trop à plat, on reprend la prise la prochaine fois.",
+        "Bon travail de la sortie de vitre côté revers.",
+      ];
+      const past = await tx`
+        select b.lesson_id, b.student_id, l.starts_at, cs.level
+        from bookings b join lessons l on l.id = b.lesson_id join coach_students cs on cs.student_id = b.student_id and cs.coach_id = b.coach_id
+        where b.coach_id = ${coachId} and b.status = 'attended' order by l.starts_at`;
+      const start = today.minus({ months: 3 }).toMillis();
+      const span = DateTime.now().toMillis() - start;
+      let notes = 0;
+      for (const b of past) {
+        if (rand() > 0.6) continue;
+        const idx = studentIds.indexOf(b.student_id as string);
+        const progress = ((b.starts_at as Date).getTime() - start) / span; // 0 → 1 over the 3 months
+        const base = 1.5 + Number(b.level ?? 3) / 3;
+        const [note] = await tx`
+          insert into lesson_notes (coach_id, lesson_id, student_id, comment, visibility, shared_at)
+          values (${coachId}, ${b.lesson_id as string}, ${b.student_id as string}, ${COMMENTS[Math.floor(rand() * COMMENTS.length)]!},
+                  ${rand() < 0.5 ? "shared" : "private"}, now())
+          returning id`;
+        for (const name of focus[idx % focus.length]!.slice(0, 2 + Math.floor(rand() * 2))) {
+          const rating = Math.max(1, Math.min(5, Math.round(base + progress * 1.5 + (rand() - 0.5))));
+          await tx`
+            insert into lesson_note_ratings (coach_id, note_id, category_id, rating)
+            values (${coachId}, ${note!.id as string}, ${catId(name)}, ${rating})`;
+        }
+        notes++;
+      }
+      // Plans and goals for a few students.
+      for (const [i, sid] of studentIds.slice(0, 3).entries()) {
+        const f = focus[i % focus.length]!;
+        const [plan] = await tx`
+          insert into training_plans (coach_id, student_id, title) values (${coachId}, ${sid}, ${"Objectif niveau supérieur"}) returning id`;
+        for (const [j, title] of [`Séance 1 : ${f[0]!.toLowerCase()}`, `Séance 2 : ${f[1]!.toLowerCase()}`, "Séance 3 : match à thème"].entries()) {
+          await tx`
+            insert into planned_sessions (coach_id, plan_id, position, title, category_ids, done_at)
+            values (${coachId}, ${plan!.id as string}, ${j + 1}, ${title}, ${j < 2 ? [catId(f[j]!)] : []}, ${j === 0 ? new Date().toISOString() : null})`;
+        }
+        await tx`
+          insert into student_goals (coach_id, student_id, title, due_date)
+          values (${coachId}, ${sid}, ${["Passer niveau 4 sur Playtomic", "Gagner un tournoi P100", "Maîtriser la víbora"][i]!}, ${today.plus({ months: 3 }).toISODate()!})`;
       }
 
       // A couple of personal calendar events this week (as if synced from Google).
@@ -188,7 +243,7 @@ export async function seed(url: string): Promise<void> {
           values (${coachId}, 'fake', 'primary', ${`demo-${i}`}, ${e.title}, ${e.start.toISO()!}, ${e.start.plus({ minutes: e.minutes }).toISO()!})`;
       }
       // Overlapping personal events and lessons are fine in the demo: lessons come first, events just show.
-      console.log(`demo coach ${coachId}: 2 centers, ${sessions.length} session types, ${studentIds.length} students, ${lessons} lessons`);
+      console.log(`demo coach ${coachId}: 2 centers, ${sessions.length} session types, ${studentIds.length} students, ${lessons} lessons, ${notes} reports`);
     });
   } finally {
     await sql.end();

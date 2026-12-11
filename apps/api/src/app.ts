@@ -6,6 +6,7 @@ import type { AppEnv, Deps } from "./context.js";
 import { asUser } from "./db.js";
 import { agendaRoutes } from "./routes/agenda.js";
 import { bookingRoutes } from "./routes/bookings.js";
+import { dashboardRoutes } from "./routes/dashboard.js";
 import { paymentPublicRoutes } from "./routes/payments-public.js";
 import { publicRoutes } from "./routes/public.js";
 import { studentRoutes as studentSpaceRoutes } from "./routes/student.js";
@@ -90,6 +91,7 @@ export function createApp(deps: Deps) {
   v1.route("/", integrationRoutes(deps));
   v1.route("/", studentRoutes(deps));
   v1.route("/", bookingRoutes(deps));
+  v1.route("/", dashboardRoutes(deps));
 
   app.route("/v1", v1);
   return app;

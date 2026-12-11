@@ -106,6 +106,8 @@ pnpm build:web && pnpm e2e      # Playwright, PC et téléphone, sur une base pa
 - **core** (suite) : règle de paiement par centre, conditions d'annulation, places restantes en collectif, commission.
 - **integrations** : Stripe (charges vers le compte du coach, signature des webhooks).
 - **api** : isolation stricte entre coachs (API et SQL direct sous RLS), réservations concurrentes (contrainte d'exclusion), synchro agenda, signature des webhooks ; phase 2 : réservation publique, deux élèves sur le même créneau, clé d'idempotence, paiement en ligne puis webhook rejoué, remboursement, paiement expiré, annulation tardive, collectif complet / minimum non atteint, liste d'attente, rappels envoyés une seule fois, encaissement sur place, espace élève.
-- **e2e** : « le coach met ses dispos » (formulaire et glisser sur l'agenda), création de centre et de séance ; « l'élève réserve et paie » (en ligne, puis sur place avec annulation).
+- **core** (phase 3) : statistiques élève (mois en heure locale), progression par catégorie, taux de remplissage, validation des comptes rendus.
+- **api** (phase 3) : catégories, comptes rendus privés / partagés (email une seule fois), refus d'un élève absent du cours, fiche et stats, plans, objectifs, espace élève sans fuite des notes privées, isolation entre coachs (API et SQL), tableau de bord.
+- **e2e** : « le coach met ses dispos » (formulaire et glisser sur l'agenda), création de centre et de séance ; « l'élève réserve et paie » (en ligne, puis sur place avec annulation) ; suivi élève (fiche, compte rendu noté et partagé, nouvel élève avec objectif, tableau de bord).
 
 Les tests API utilisent `DATABASE_URL` si défini, sinon `postgres://padel:padel@localhost:5432/padelcoach_test`. **Attention : ils vident la base visée.**

@@ -62,7 +62,8 @@ type Kind =
   | "waitlist_slot"
   | "payment_received"
   | "coach_new_booking"
-  | "coach_cancellation";
+  | "coach_cancellation"
+  | "note_shared";
 
 export function compose(
   kind: Kind,
@@ -124,6 +125,11 @@ export function compose(
       return {
         subject: `Nouvelle réservation : ${extra.studentName}, ${when}`,
         text: `${extra.studentName} a réservé « ${l.sessionName} » ${when} à ${l.centerName}.`,
+      };
+    case "note_shared":
+      return {
+        subject: `${l.coachName} t'a laissé un retour sur ton cours`,
+        text: `${hello}\n\nTon coach a partagé son retour sur le cours « ${l.sessionName} » du ${when}.\nLis-le ici : ${extra.manageUrl}${sign}`,
       };
     case "coach_cancellation":
       return {

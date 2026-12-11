@@ -4,7 +4,8 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { DateTime } from "luxon";
 import { useTranslation } from "react-i18next";
 import { confirm } from "../../components/confirm";
-import { Badge, Body, Button, Card, ErrorView, H1, H2, Loading, Screen } from "../../components/ui";
+import { RatingDots } from "../../components/charts";
+import { Badge, Body, Button, Card, ErrorView, H1, H2, Loading, Row, Screen } from "../../components/ui";
 import { openExternal, publicApi } from "../../lib/public";
 
 /** Manage link from the confirmation email: /b/<signed token>. No account needed. */
@@ -77,6 +78,20 @@ export default function ManageBooking() {
           <Body>{t("manage.payOnSite", { price })}</Body>
         ) : null}
       </Card>
+
+      {b.coachNote ? (
+        <Card testID="coach-note">
+          <H2>{t("manage.coachNote")}</H2>
+          {b.coachNote.comment ? <Body>{b.coachNote.comment}</Body> : null}
+          {b.coachNote.ratings.map((r) => (
+            <Row key={r.category} style={{ justifyContent: "space-between" }}>
+              <Body muted>{r.category}</Body>
+              <RatingDots value={r.rating} />
+            </Row>
+          ))}
+          {b.coachNote.tipUrl ? <Button title={t("manage.tip")} variant="secondary" onPress={() => openExternal(b.coachNote!.tipUrl!, false)} /> : null}
+        </Card>
+      ) : null}
 
       {b.status === "booked" || b.status === "pending_payment" ? (
         <Button title={t("manage.addToCalendar")} variant="secondary" onPress={() => openExternal(publicApi.icsUrl(token), false)} />

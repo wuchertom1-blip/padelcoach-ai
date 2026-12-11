@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { type ApiClient, createApiClient } from "@padelcoach/api-client";
 import type { Session } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { config } from "./config";
 import { supabase } from "./supabase";
@@ -26,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [demoUserId, setDemoUserId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     let unsub: (() => void) | undefined;
@@ -78,6 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setDemoUserId(config.demoUserId);
     },
     async signOut() {
+      // Nothing from this account stays on the device (offline cache included).
+      queryClient.clear();
+      await AsyncStorage.removeItem("padelcoach.cache");
       await AsyncStorage.removeItem(DEMO_KEY);
       setDemoUserId(null);
       if (supabase) await supabase.auth.signOut();

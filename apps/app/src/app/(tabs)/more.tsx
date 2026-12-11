@@ -10,9 +10,11 @@ export default function MoreScreen() {
   const { signOut } = useAuth();
   const c = useColors();
   const items = [
+    { label: t("menu.dashboard"), icon: "stats-chart" as const, href: "/dashboard", testID: "menu-dashboard" },
     { label: t("menu.centers"), icon: "business" as const, href: "/centers", testID: "menu-centers" },
     { label: t("menu.sessionTypes"), icon: "tennisball" as const, href: "/session-types", testID: "menu-session-types" },
     { label: t("menu.availability"), icon: "time" as const, href: "/availability", testID: "menu-availability" },
+    { label: t("menu.categories"), icon: "list" as const, href: "/categories", testID: "menu-categories" },
     { label: t("menu.payments"), icon: "card" as const, href: "/payments", testID: "menu-payments" },
     { label: t("menu.settings"), icon: "settings" as const, href: "/settings", testID: "menu-settings" },
   ];
