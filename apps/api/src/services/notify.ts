@@ -63,12 +63,26 @@ type Kind =
   | "payment_received"
   | "coach_new_booking"
   | "coach_cancellation"
-  | "note_shared";
+  | "note_shared"
+  | "lesson_moved"
+  | "payment_request"
+  | "coach_tip";
 
 export function compose(
   kind: Kind,
   l: LessonInfo,
-  extra: { firstName?: string; manageUrl?: string; payUrl?: string; late?: boolean; refunded?: boolean; reason?: string; studentName?: string; bookUrl?: string } = {},
+  extra: {
+    firstName?: string;
+    manageUrl?: string;
+    payUrl?: string;
+    late?: boolean;
+    refunded?: boolean;
+    reason?: string;
+    studentName?: string;
+    bookUrl?: string;
+    previousStartsAt?: string;
+    message?: string;
+  } = {},
 ): { subject: string; text: string } {
   const when = formatWhen(l.startsAt, l.timezone);
   const hello = extra.firstName ? `Bonjour ${extra.firstName},` : "Bonjour,";
@@ -130,6 +144,23 @@ export function compose(
       return {
         subject: `${l.coachName} t'a laissé un retour sur ton cours`,
         text: `${hello}\n\nTon coach a partagé son retour sur le cours « ${l.sessionName} » du ${when}.\nLis-le ici : ${extra.manageUrl}${sign}`,
+      };
+    case "lesson_moved":
+      return {
+        subject: `Cours déplacé : ${l.sessionName}, ${when}`,
+        text: `${hello}\n\nTon cours « ${l.sessionName} »${
+          extra.previousStartsAt ? ` prévu ${formatWhen(extra.previousStartsAt, l.timezone)}` : ""
+        } est déplacé ${when} à ${where}.\nSi ce nouvel horaire ne te convient pas, réponds à ton coach ou annule depuis ton lien.${manage}${sign}`,
+      };
+    case "payment_request":
+      return {
+        subject: `Paiement en attente : ${l.sessionName}, ${formatWhen(l.startsAt, l.timezone)}`,
+        text: `${hello}\n\nIl reste ${formatEuros(l.priceCents)} à régler pour le cours « ${l.sessionName} » ${when}.\nTu peux payer ici : ${extra.manageUrl}${sign}`,
+      };
+    case "coach_tip":
+      return {
+        subject: `Un conseil de ${l.coachName}`,
+        text: `${hello}\n\n${extra.message}${sign}`,
       };
     case "coach_cancellation":
       return {

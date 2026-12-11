@@ -531,12 +531,17 @@ export async function handlePaymentEvent(deps: Deps, event: PaymentEvent): Promi
     await tx`
       update payments set status = 'succeeded', payment_intent_id = ${event.paymentIntentId}, paid_at = now()
       where id = ${p.id as string}`;
-    const [b] = await tx`select id, status from bookings where id = ${p.bookingId as string} for update`;
+    const [b] = await tx`select id, status, payment_status from bookings where id = ${p.bookingId as string} for update`;
     if (b && (b.status === "pending_payment" || b.status === "booked")) {
       await tx`
         update bookings set status = 'booked', payment_status = 'paid', hold_expires_at = null, updated_at = now()
         where id = ${b.id as string}`;
       return "paid" as const;
+    }
+    // A debt paid online after the lesson (payment request sent by the coach or the admin agent).
+    if (b && b.paymentStatus === "pending" && ["attended", "no_show", "cancelled"].includes(b.status as string)) {
+      await tx`update bookings set payment_status = 'paid', updated_at = now() where id = ${b.id as string}`;
+      return "debt_paid" as const;
     }
     // The hold expired and the seat was released before the money arrived: give it back.
     if (event.paymentIntentId) await deps.payments.refund(event.paymentIntentId);
@@ -551,19 +556,30 @@ export async function handlePaymentEvent(deps: Deps, event: PaymentEvent): Promi
   return outcome;
 }
 
+/** Money still owed for a lesson that took place (or a late cancellation), payable online. */
+export function isPayableDebt(d: Pick<BookingDetail, "status" | "paymentStatus" | "priceCents" | "lateCancel">): boolean {
+  return (
+    d.paymentStatus === "pending" &&
+    d.priceCents > 0 &&
+    (d.status === "attended" || d.status === "no_show" || d.status === "booked" || (d.status === "cancelled" && d.lateCancel))
+  );
+}
+
 /** A new checkout for a booking still on hold (the first link was closed or expired on Stripe's side). */
 export async function retryCheckout(deps: Deps, bookingId: string, now = new Date()): Promise<string> {
   return asSystem(deps.sql, async (tx) => {
     const d = await loadBooking(tx, bookingId);
     if (!d) throw new HTTPException(404, { message: "Réservation introuvable" });
-    if (d.status !== "pending_payment") conflict("Cette réservation n'attend pas de paiement");
+    const debt = isPayableDebt(d);
+    if (d.status !== "pending_payment" && !debt) conflict("Cette réservation n'attend pas de paiement");
     if (d.checkoutUrl) return d.checkoutUrl;
-    const [coach] = await tx`select stripe_account_id, booking_hold_minutes from coaches where id = ${d.coachId}`;
+    const [coach] = await tx`select stripe_account_id, stripe_charges_enabled, booking_hold_minutes from coaches where id = ${d.coachId}`;
+    if (debt && !coach!.stripeChargesEnabled) conflict("Le paiement en ligne n'est pas activé : règle ton coach sur place");
     const expiresAt = Math.max(
       d.holdExpiresAt ? Date.parse(d.holdExpiresAt) : 0,
       now.getTime() + (coach!.bookingHoldMinutes as number) * 60_000,
     );
-    await tx`update bookings set hold_expires_at = ${new Date(expiresAt).toISOString()} where id = ${bookingId}`;
+    if (!debt) await tx`update bookings set hold_expires_at = ${new Date(expiresAt).toISOString()} where id = ${bookingId}`;
     const token = bookingToken(deps, bookingId);
     const fee = platformFee(d.priceCents, deps.env.PLATFORM_FEE_BP);
     const checkout = await deps.payments.createCheckout({

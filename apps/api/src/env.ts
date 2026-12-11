@@ -34,6 +34,13 @@ const envSchema = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   /** Run reminders / hold expiry inside the API process every N seconds (0 = off). */
   JOBS_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(0),
+  /** "fake" = rule-based assistant (demo without a key, tests). "anthropic" = Claude. */
+  LLM_PROVIDER: z.enum(["anthropic", "fake"]).default("fake"),
+  /** Optional: without it the Anthropic SDK uses its other credential sources (e.g. `ant auth login`). */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  LLM_MODEL: z.string().default("claude-opus-5-5"),
+  /** Model of the orchestrator (routing only). */
+  LLM_ROUTER_MODEL: z.string().default("claude-opus-5-5"),
 });
 
 export type Env = z.infer<typeof envSchema>;

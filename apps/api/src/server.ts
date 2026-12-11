@@ -1,6 +1,8 @@
 import { serve } from "@hono/node-server";
 import {
+  AnthropicLlmProvider,
   FakeCalendarProvider,
+  FakeLlmProvider,
   FakeEmailProvider,
   FakePaymentProvider,
   GoogleCalendarProvider,
@@ -23,13 +25,17 @@ const payments =
     : new FakePaymentProvider(`${env.API_PUBLIC_URL}/dev/checkout`);
 const email =
   env.EMAIL_PROVIDER === "resend" ? new ResendEmailProvider(env.RESEND_API_KEY!, env.EMAIL_FROM) : new FakeEmailProvider(env.NODE_ENV !== "test");
+const llm =
+  env.LLM_PROVIDER === "anthropic"
+    ? new AnthropicLlmProvider({ apiKey: env.ANTHROPIC_API_KEY, agentModel: env.LLM_MODEL, routerModel: env.LLM_ROUTER_MODEL })
+    : new FakeLlmProvider();
 const sql = createSql(env.DATABASE_URL);
-const deps = { env, sql, calendar, payments, email };
+const deps = { env, sql, calendar, payments, email, llm };
 const app = createApp(deps);
 if (env.JOBS_INTERVAL_SECONDS > 0) startJobLoop(deps, env.JOBS_INTERVAL_SECONDS);
 
 serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   console.log(
-    `PadelCoach API on http://localhost:${info.port} (auth=${env.AUTH_MODE}, calendar=${calendar.id}, payments=${payments.id}, email=${email.id}, jobs=${env.JOBS_INTERVAL_SECONDS || "cron"})`,
+    `PadelCoach API on http://localhost:${info.port} (auth=${env.AUTH_MODE}, calendar=${calendar.id}, payments=${payments.id}, email=${email.id}, llm=${llm.id}, jobs=${env.JOBS_INTERVAL_SECONDS || "cron"})`,
   );
 });

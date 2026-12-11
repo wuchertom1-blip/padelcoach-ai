@@ -12,7 +12,9 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { type AppEnv, type Deps, audit, body, notFound, parse, userDb } from "../context.js";
 import { loadScheduling } from "../scheduling.js";
-import { cancelLesson } from "../services/booking.js";
+import { asSystem } from "../db.js";
+import { bookingToken, cancelLesson, loadBooking } from "../services/booking.js";
+import { compose, manageUrl, sendEmail } from "../services/notify.js";
 import { syncLessonToCalendar } from "../services/calendar-sync.js";
 
 const lessonPatchSchema = z.object({
@@ -22,6 +24,8 @@ const lessonPatchSchema = z.object({
   status: z.enum(["scheduled", "confirmed", "completed", "cancelled"]).optional(),
   courtStatus: z.enum(["not_needed", "to_book", "requested", "booked"]).optional(),
   notes: z.string().max(2000).optional(),
+  /** Email the booked students when the lesson moves. */
+  notifyStudents: z.boolean().optional(),
 });
 
 export function agendaRoutes(deps: Deps) {
@@ -150,11 +154,30 @@ export function agendaRoutes(deps: Deps) {
         where id = ${id}
         returning id, center_id, session_type_id, court_id, starts_at, ends_at, status, court_status, notes`;
       await audit(tx, { coachId: c.get("coachId"), userId: c.get("userId"), action: input.status === "cancelled" ? "cancel" : "update", entity: "lesson", entityId: id, before, after });
-      return after!;
+      const moved = (before.startsAt as Date).getTime() !== (after!.startsAt as Date).getTime() || before.centerId !== after!.centerId;
+      return { after: after!, moved, previousStartsAt: (before.startsAt as Date).toISOString() };
     });
     await syncLessonToCalendar(deps, c.get("coachId"), id);
-    return c.json(lesson);
+    if (input.notifyStudents && lesson.moved) {
+      const notified = await notifyLessonMoved(deps, c.get("coachId"), id, lesson.previousStartsAt);
+      return c.json({ ...lesson.after, notified });
+    }
+    return c.json(lesson.after);
   });
 
   return r;
+}
+
+/** Tells every booked student that the lesson moved. Returns how many were emailed. */
+async function notifyLessonMoved(deps: Deps, coachId: string, lessonId: string, previousStartsAt: string): Promise<number> {
+  const bookings = await deps.sql`
+    select id from bookings where lesson_id = ${lessonId} and status in ('booked', 'pending_payment')`;
+  let sent = 0;
+  for (const b of bookings) {
+    const d = await asSystem(deps.sql, (tx) => loadBooking(tx, b.id as string));
+    if (!d?.email) continue;
+    const m = compose("lesson_moved", d, { firstName: d.firstName, previousStartsAt, manageUrl: manageUrl(deps, bookingToken(deps, d.bookingId)) });
+    if (await sendEmail(deps, { coachId, kind: "lesson_moved", to: d.email, ...m, dedupeKey: `lesson_moved:${d.bookingId}:${d.startsAt}` })) sent++;
+  }
+  return sent;
 }
