@@ -198,7 +198,7 @@ function closingText(intent: Intent, results: { name: string; content: string; i
     case "history": {
       if (!data) break;
       const topics = (data.topCategories ?? []).slice(0, 3).map((c: { name: string }) => c.name.toLowerCase());
-      const work = (data.recentWork ?? []).slice(0, 2).map((w: { worked: string }) => w.worked).filter(Boolean);
+      const work = (data.recentWork ?? []).slice(0, 2).map((w: { worked: string }) => w.worked.replace(/[.\s]+$/, "")).filter(Boolean);
       return {
         type: "text",
         text: `${data.student} a pris ${data.lessonCount} cours${data.since ? " depuis le " + data.sinceLabel : ""}.${

@@ -36,7 +36,14 @@
           "imageWidth": 76
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "PadelCoach utilise le micro pour que tu dictes tes demandes à l'assistant.",
+          "speechRecognitionPermission": "PadelCoach transcrit ta voix en texte pour l'assistant."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

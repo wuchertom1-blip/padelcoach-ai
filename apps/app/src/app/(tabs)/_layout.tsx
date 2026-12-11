@@ -1,8 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { router, usePathname } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useWindowDimensions } from "react-native";
-import { useColors } from "../../lib/theme";
+import { Pressable, View, useWindowDimensions } from "react-native";
+import { ChatPanel } from "../../components/chat/ChatPanel";
+import { radius, touch, useColors } from "../../lib/theme";
 
 /** Phone: 3 tabs + menu at the bottom. Wide screens (PC, tablet): the same sections in a sidebar. */
 export default function TabsLayout() {
@@ -10,10 +13,15 @@ export default function TabsLayout() {
   const c = useColors();
   const { width } = useWindowDimensions();
   const wide = width >= 900;
+  // Large screens keep the assistant open beside the agenda or the students.
+  const sidePanel = width >= 1200;
+  const [panelOpen, setPanelOpen] = useState(true);
+  const pathname = usePathname();
+  const onChat = pathname.startsWith("/chat");
   const icon =
     (name: keyof typeof Ionicons.glyphMap) =>
     ({ color, size }: { color: unknown; size: number }) => <Ionicons name={name} color={String(color)} size={size} />;
-  return (
+  const tabs = (
     <Tabs
       screenOptions={{
         tabBarPosition: wide ? "left" : "bottom",
@@ -32,5 +40,41 @@ export default function TabsLayout() {
       <Tabs.Screen name="chat" options={{ title: t("tabs.chat"), tabBarIcon: icon("chatbubbles"), tabBarButtonTestID: "tab-chat" }} />
       <Tabs.Screen name="more" options={{ title: t("tabs.more"), tabBarIcon: icon("menu"), tabBarButtonTestID: "tab-more" }} />
     </Tabs>
+  );
+  return (
+    <View style={{ flex: 1, flexDirection: "row", backgroundColor: c.bg }}>
+      <View style={{ flex: 1 }}>{tabs}</View>
+      {sidePanel && panelOpen && !onChat ? (
+        <View testID="chat-side-panel" style={{ width: 400, borderLeftWidth: 1, borderColor: c.border }}>
+          <ChatPanel compact onClose={() => setPanelOpen(false)} />
+        </View>
+      ) : null}
+      {!onChat && !(sidePanel && panelOpen) ? (
+        <Pressable
+          testID="chat-fab"
+          accessibilityRole="button"
+          accessibilityLabel={t("chat.open")}
+          onPress={() => (sidePanel ? setPanelOpen(true) : router.push("/chat"))}
+          style={{
+            position: "absolute",
+            // Left side: the agenda's own buttons sit bottom right.
+            left: wide ? 240 : 20,
+            bottom: wide ? 24 : 84,
+            width: touch + 8,
+            height: touch + 8,
+            borderRadius: radius.pill,
+            backgroundColor: c.primary,
+            alignItems: "center",
+            justifyContent: "center",
+            shadowColor: "#000",
+            shadowOpacity: 0.3,
+            shadowRadius: 8,
+            elevation: 6,
+          }}
+        >
+          <Ionicons name="sparkles" size={24} color={c.primaryText} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }

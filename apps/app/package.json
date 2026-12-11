@@ -23,6 +23,8 @@
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.0.35",
+    "expo-speech": "~58.0.4",
+    "expo-speech-recognition": "^58.2.0",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",

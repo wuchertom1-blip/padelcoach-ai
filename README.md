@@ -79,6 +79,13 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 - Emails : `EMAIL_PROVIDER=fake` les affiche dans la console de l'API ; `resend` les envoie (domaine vérifié sur Resend, `RESEND_API_KEY`, `EMAIL_FROM`).
 - Rappels 24 h / 2 h, libération des paiements non finalisés et confirmation des cours collectifs : `JOBS_INTERVAL_SECONDS=60` dans l'API, ou un cron externe qui appelle `POST /internal/jobs/run` avec `Authorization: Bearer $CRON_SECRET`.
 
+### Chat IA (phase 4)
+
+- Sans clé, l'assistant tourne en **mode démo** (`LLM_PROVIDER=fake`) : il comprend les exemples du cahier des charges et suit exactement le même chemin (orchestrateur, agents, cartes, journal).
+- Avec Claude : `LLM_PROVIDER=anthropic` et une clé `ANTHROPIC_API_KEY` (console Anthropic). En local, `ant auth login` suffit aussi : le SDK reprend cette connexion sans clé.
+- Modèle : `LLM_MODEL` (défaut `claude-opus-5-5`), orchestrateur `LLM_ROUTER_MODEL`. Budget par coach dans **Menu → Assistant IA**.
+- Dictée vocale sur iPhone / Android : le module natif `expo-speech-recognition` demande un **build de développement** (`npx expo run:ios` / `run:android` ou `eas build --profile development`), pas Expo Go. Sur le web : Chrome, Edge ou Safari.
+
 ## Variables d'environnement
 
 | Variable | Où | Rôle |
@@ -92,6 +99,7 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 | `PAYMENT_PROVIDER`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PLATFORM_FEE_BP` | API | Paiement en ligne (Stripe Connect ou bac à sable). |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | API | Emails (Resend ou console). |
 | `JOBS_INTERVAL_SECONDS`, `CRON_SECRET` | API | Rappels et tâches périodiques. |
+| `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `LLM_MODEL`, `LLM_ROUTER_MODEL` | API | Assistant IA (`fake` = démo sans clé, `anthropic` = Claude). |
 | `EXPO_PUBLIC_APP_URL` | App | Adresse publique de l'app, pour le lien de réservation affiché au coach. |
 | `EXPO_PUBLIC_*` | App | Publiques, incluses dans l'app. Aucun secret. |
 
@@ -108,6 +116,9 @@ pnpm build:web && pnpm e2e      # Playwright, PC et téléphone, sur une base pa
 - **api** : isolation stricte entre coachs (API et SQL direct sous RLS), réservations concurrentes (contrainte d'exclusion), synchro agenda, signature des webhooks ; phase 2 : réservation publique, deux élèves sur le même créneau, clé d'idempotence, paiement en ligne puis webhook rejoué, remboursement, paiement expiré, annulation tardive, collectif complet / minimum non atteint, liste d'attente, rappels envoyés une seule fois, encaissement sur place, espace élève.
 - **core** (phase 3) : statistiques élève (mois en heure locale), progression par catégorie, taux de remplissage, validation des comptes rendus.
 - **api** (phase 3) : catégories, comptes rendus privés / partagés (email une seule fois), refus d'un élève absent du cours, fiche et stats, plans, objectifs, espace élève sans fuite des notes privées, isolation entre coachs (API et SQL), tableau de bord.
+- **integrations** (phase 4) : faux modèle (les 6 demandes d'exemple, dates résolues), coût des jetons.
+- **api** (phase 4) : routage, historique envoyé en texte seul, dispos proposées puis créées à la validation et défaites, double clic, cours de Léa déplacé avec email, élève inconnu, historique de Thomas, compte rendu dicté, plan de 6 séances, annulation d'une carte, liens de paiement (non réversibles), export CSV, mode automatique (sauf actions sensibles), journal, budget (402), streaming SSE, isolation entre coachs.
+- **e2e** : chat IA (dispos validées puis défaites, journal ; historique et impayés en cartes ; lien de paiement annulé ; panneau à côté de l'agenda sur PC ; bouton flottant sur téléphone).
 - **e2e** : « le coach met ses dispos » (formulaire et glisser sur l'agenda), création de centre et de séance ; « l'élève réserve et paie » (en ligne, puis sur place avec annulation) ; suivi élève (fiche, compte rendu noté et partagé, nouvel élève avec objectif, tableau de bord).
 
 Les tests API utilisent `DATABASE_URL` si défini, sinon `postgres://padel:padel@localhost:5432/padelcoach_test`. **Attention : ils vident la base visée.**
