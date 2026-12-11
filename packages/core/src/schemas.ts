@@ -99,3 +99,33 @@ export const slotsQuerySchema = z.object({
   sessionTypeId: z.string().uuid(),
   centerId: z.string().uuid().optional(),
 });
+
+const studentContactSchema = z.object({
+  firstName: z.string().trim().min(1).max(60),
+  lastName: z.string().trim().min(1).max(60),
+  email: z.string().trim().toLowerCase().email(),
+  phone: z.string().trim().regex(/^\+?[0-9 .-]{8,20}$/, "Numéro invalide"),
+});
+
+export const publicBookingSchema = z
+  .object({
+    sessionTypeId: z.string().uuid(),
+    centerId: z.string().uuid(),
+    startsAt: isoDateTime,
+    /** Set to join an existing group lesson. */
+    lessonId: z.string().uuid().optional(),
+    student: studentContactSchema,
+    paymentChoice: z.enum(["in_app", "on_site"]).optional(),
+    /** RGPD: the student agrees to share these details with the coach. */
+    consent: z.literal(true, { message: "Accord requis" }),
+    whatsappConsent: z.boolean().default(false),
+  });
+export type PublicBookingInput = z.infer<typeof publicBookingSchema>;
+
+export const waitlistInputSchema = z.object({
+  sessionTypeId: z.string().uuid(),
+  centerId: z.string().uuid().nullable().default(null),
+  day: ymd,
+  student: studentContactSchema,
+  consent: z.literal(true, { message: "Accord requis" }),
+});

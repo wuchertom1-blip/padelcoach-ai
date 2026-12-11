@@ -5,6 +5,10 @@ import { authMiddleware } from "./auth.js";
 import type { AppEnv, Deps } from "./context.js";
 import { asUser } from "./db.js";
 import { agendaRoutes } from "./routes/agenda.js";
+import { bookingRoutes } from "./routes/bookings.js";
+import { paymentPublicRoutes } from "./routes/payments-public.js";
+import { publicRoutes } from "./routes/public.js";
+import { studentRoutes as studentSpaceRoutes } from "./routes/student.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { centerRoutes } from "./routes/centers.js";
 import { coachRoutes, meRoutes } from "./routes/coach.js";
@@ -37,7 +41,7 @@ export function createApp(deps: Deps) {
   const app = new Hono<AppEnv>();
   const origins = deps.env.CORS_ORIGINS.split(",").map((s) => s.trim());
 
-  app.use("*", cors({ origin: origins, allowHeaders: ["authorization", "content-type", "x-coach-id", "x-dev-user-id"] }));
+  app.use("*", cors({ origin: origins, allowHeaders: ["authorization", "content-type", "x-coach-id", "x-dev-user-id", "idempotency-key"] }));
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) {
@@ -54,11 +58,17 @@ export function createApp(deps: Deps) {
 
   app.use("/integrations/*", rateLimit(30, 60_000));
   app.use("/webhooks/*", rateLimit(120, 60_000));
+  app.use("/public/*", rateLimit(120, 60_000));
+  app.use("/dev/*", rateLimit(60, 60_000));
+  app.use("/internal/*", rateLimit(30, 60_000));
   app.route("/", publicIntegrationRoutes(deps));
+  app.route("/", publicRoutes(deps));
+  app.route("/", paymentPublicRoutes(deps));
 
   const v1 = new Hono<AppEnv>();
   v1.use("*", authMiddleware(deps.env));
   v1.route("/", meRoutes(deps));
+  v1.route("/", studentSpaceRoutes(deps));
 
   // Every route below acts for one coach: the user's own space, or one they assist (x-coach-id).
   v1.use("*", async (c, next) => {
@@ -79,6 +89,7 @@ export function createApp(deps: Deps) {
   v1.route("/", agendaRoutes(deps));
   v1.route("/", integrationRoutes(deps));
   v1.route("/", studentRoutes(deps));
+  v1.route("/", bookingRoutes(deps));
 
   app.route("/v1", v1);
   return app;

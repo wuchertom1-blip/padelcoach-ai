@@ -17,6 +17,10 @@ const patchCoachSchema = z.object({
   vatStatus: z.enum(["franchise", "vat"]).optional(),
   vatRateBp: z.number().int().min(0).max(10000).nullable().optional(),
   siret: z.string().max(20).nullable().optional(),
+  cancelFreeHours: z.number().int().min(0).max(168).optional(),
+  bookingHoldMinutes: z.number().int().min(30).max(1440).optional(),
+  bookingHorizonDays: z.number().int().min(1).max(180).optional(),
+  remindersEnabled: z.boolean().optional(),
 });
 
 /** Routes that do not need an existing coach (onboarding). */
@@ -29,6 +33,7 @@ export function meRoutes(deps: Deps) {
         const [profile] = await tx`select id, full_name, phone, locale from profiles where id = ${c.get("userId")}`;
         const coaches = await tx`
           select id, display_name, slug, timezone, default_travel_minutes, min_notice_minutes, vat_status, vat_rate_bp, siret,
+                 cancel_free_hours, booking_hold_minutes, booking_horizon_days, reminders_enabled, stripe_charges_enabled,
                  (owner_id = ${c.get("userId")}) as is_owner
           from coaches order by (owner_id = ${c.get("userId")}) desc, created_at`;
         return { userId: c.get("userId"), profile: profile ?? null, coaches };

@@ -19,6 +19,9 @@ export async function migrate(url: string, { reset = false, quiet = false } = {}
     if (!row?.exists) {
       if (!quiet) console.log("auth schema missing: applying supabase/dev/auth_stub.sql (plain PostgreSQL)");
       await sql.unsafe(readFileSync(join(root, "dev/auth_stub.sql"), "utf8"));
+    } else {
+      // Older local stubs predate this column (real Supabase always has it).
+      await sql`alter table auth.users add column if not exists email_confirmed_at timestamptz`;
     }
     await sql`create table if not exists public._dev_migrations (name text primary key, applied_at timestamptz not null default now())`;
     const done = new Set((await sql`select name from public._dev_migrations`).map((r) => r.name as string));

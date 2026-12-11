@@ -12,6 +12,7 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { type AppEnv, type Deps, audit, body, notFound, parse, userDb } from "../context.js";
 import { loadScheduling } from "../scheduling.js";
+import { cancelLesson } from "../services/booking.js";
 import { syncLessonToCalendar } from "../services/calendar-sync.js";
 
 const lessonPatchSchema = z.object({
@@ -118,6 +119,17 @@ export function agendaRoutes(deps: Deps) {
   r.patch("/lessons/:id", async (c) => {
     const input = await body(c, lessonPatchSchema);
     const id = c.req.param("id");
+    if (input.status === "cancelled") {
+      // Same path as the cancel button: students are told and refunded.
+      await userDb(deps, c, async (tx) => {
+        const [l] = await tx`select id from lessons where id = ${id} and coach_id = ${c.get("coachId")}`;
+        if (!l) notFound("Cours");
+      });
+      await cancelLesson(deps, c.get("coachId"), id, "coach", null, c.get("userId"));
+      const [row] = await deps.sql`
+        select id, center_id, session_type_id, court_id, starts_at, ends_at, status, court_status, notes from lessons where id = ${id}`;
+      return c.json(row);
+    }
     const lesson = await userDb(deps, c, async (tx) => {
       const [before] = await tx`select * from lessons where id = ${id} and coach_id = ${c.get("coachId")}`;
       if (!before) notFound("Cours");
