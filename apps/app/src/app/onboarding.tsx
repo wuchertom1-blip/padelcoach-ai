@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Body, Button, ErrorView, Field, Input, Screen } from "../components/ui";
+import { Body, Button, Card, ErrorView, Field, H2, Input, Screen } from "../components/ui";
 import { useApi, useAuth } from "../lib/auth";
 
 const slugify = (s: string) =>
@@ -26,6 +27,12 @@ export default function Onboarding() {
   });
   return (
     <Screen testID="onboarding-screen">
+      <Card testID="role-student" onPress={() => router.push("/student" as never)}>
+        <H2>{t("role.student")}</H2>
+        <Body muted>{t("role.studentHelp")}</Body>
+      </Card>
+      <H2>{t("role.coach")}</H2>
+      <Body muted>{t("role.coachHelp")}</Body>
       <Field label={t("onboarding.displayName")}>
         <Input value={name} onChangeText={setName} placeholder={t("onboarding.displayNamePlaceholder")} />
       </Field>

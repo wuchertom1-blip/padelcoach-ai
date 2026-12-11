@@ -66,6 +66,11 @@ export interface CoachDto {
   minNoticeMinutes: number;
   vatStatus: "franchise" | "vat";
   isOwner?: boolean;
+  cancelFreeHours?: number;
+  bookingHoldMinutes?: number;
+  bookingHorizonDays?: number;
+  remindersEnabled?: boolean;
+  stripeChargesEnabled?: boolean;
 }
 
 export interface MeDto {
@@ -81,6 +86,136 @@ export interface StudentDto {
   level: number | null;
   lessonCount: number;
   lastLessonAt: string | null;
+}
+
+// ---- Phase 2: booking, payments, student space
+
+export interface PublicCoachDto {
+  coach: {
+    displayName: string;
+    slug: string;
+    timezone: string;
+    cancelFreeHours: number;
+    bookingHorizonDays: number;
+    minNoticeMinutes: number;
+    onlinePayment: boolean;
+  };
+  centers: { id: string; name: string; address: string; color: string; paymentRule: PaymentRule }[];
+  sessionTypes: {
+    id: string;
+    name: string;
+    description: string;
+    level: string | null;
+    durationMinutes: number;
+    minStudents: number;
+    maxStudents: number;
+    color: string | null;
+    prices: { centerId: string; priceCents: number }[];
+  }[];
+}
+
+export interface PublicSlotsDto {
+  slots: { centerId: string; startsAt: string; endsAt: string }[];
+  lessons: { lessonId: string; centerId: string; sessionTypeId: string; startsAt: string; endsAt: string; seatsLeft: number }[];
+}
+
+export interface BookingResultDto {
+  bookingId: string;
+  lessonId: string;
+  status: "booked" | "pending_payment";
+  paymentMode: "in_app" | "on_site";
+  checkoutUrl: string | null;
+  manageToken: string;
+}
+
+export interface ManagedBookingDto {
+  id: string;
+  coach: { name: string; slug: string; timezone: string };
+  lesson: { sessionName: string; centerName: string; centerAddress: string; startsAt: string; endsAt: string; status: string };
+  student: { firstName: string };
+  status: "pending_payment" | "booked" | "cancelled" | "attended" | "no_show";
+  paymentMode: "in_app" | "on_site";
+  paymentStatus: "pending" | "paid" | "refunded" | "waived";
+  priceCents: number;
+  holdExpiresAt: string | null;
+  lateCancel: boolean;
+  cancellation: { possible: boolean; free: boolean; deadline: string; freeHours: number };
+}
+
+export interface StudentContact {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+}
+
+export interface LessonBookingDto {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  status: "pending_payment" | "booked" | "cancelled" | "attended" | "no_show";
+  paymentMode: "in_app" | "on_site";
+  paymentStatus: "pending" | "paid" | "refunded" | "waived";
+  priceCents: number;
+  lateCancel: boolean;
+  cancelledBy: string | null;
+  source: string;
+  paidWith: string | null;
+}
+
+export interface LessonDetailDto extends LessonDto {
+  centerName: string;
+  sessionName: string;
+  minStudents: number;
+  maxStudents: number;
+  createdBy: string;
+  cancelReason: string | null;
+  bookings: LessonBookingDto[];
+}
+
+export interface DueDto {
+  bookingId: string;
+  priceCents: number;
+  status: string;
+  lateCancel: boolean;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+  lessonId: string;
+  startsAt: string;
+  centerName: string;
+  sessionName: string;
+}
+
+export interface PaymentsMonthDto {
+  month: string;
+  totalCents: number;
+  payments: {
+    id: string;
+    provider: string;
+    amountCents: number;
+    platformFeeCents: number;
+    status: string;
+    paidAt: string | null;
+    firstName: string | null;
+    lastName: string | null;
+    sessionName: string | null;
+    startsAt: string | null;
+  }[];
+}
+
+export interface StudentBookingDto {
+  id: string;
+  status: ManagedBookingDto["status"];
+  paymentMode: "in_app" | "on_site";
+  paymentStatus: ManagedBookingDto["paymentStatus"];
+  priceCents: number;
+  manageToken: string;
+  lesson?: { startsAt: string; endsAt: string; status: string; centerName: string; centerAddress: string; sessionName: string; coachName: string; coachSlug: string };
 }
 
 export class ApiError extends Error {
@@ -106,12 +241,12 @@ export interface ApiClientOptions {
 export function createApiClient(opts: ApiClientOptions) {
   const f = opts.fetchImpl ?? fetch;
 
-  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const headers: Record<string, string> = { "content-type": "application/json" };
+  async function request<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
+    const headers: Record<string, string> = { "content-type": "application/json", ...extra };
     const token = opts.getToken ? await opts.getToken() : null;
     if (token) headers.authorization = `Bearer ${token}`;
     else if (opts.devUserId) headers["x-dev-user-id"] = opts.devUserId;
-    if (opts.coachId) headers["x-coach-id"] = opts.coachId;
+    if (opts.coachId && path.startsWith("/v1/")) headers["x-coach-id"] = opts.coachId;
     const res = await f(`${opts.baseUrl.replace(/\/$/, "")}${path}`, {
       method,
       headers,
@@ -177,6 +312,52 @@ export function createApiClient(opts: ApiClientOptions) {
     googleConnect: () => request<{ url: string }>("POST", "/v1/integrations/google/connect"),
     googleSync: () => request<{ upserted: number; removed: number }>("POST", "/v1/integrations/google/sync"),
     googleDisconnect: () => request<void>("DELETE", "/v1/integrations/google"),
+
+    // Coach: bookings and payments
+    lesson: (id: string) => request<LessonDetailDto>("GET", `/v1/lessons/${id}`),
+    cancelLesson: (id: string, reason?: string) => request<{ cancelledBookings: number }>("POST", `/v1/lessons/${id}/cancel`, { reason }),
+    addStudentToLesson: (lessonId: string, studentId: string) => request<{ id: string }>("POST", `/v1/lessons/${lessonId}/bookings`, { studentId }),
+    cancelBookingAsCoach: (id: string) => request<{ refunded: boolean }>("POST", `/v1/bookings/${id}/cancel`),
+    setAttendance: (id: string, status: "booked" | "attended" | "no_show") => request<{ id: string; status: string }>("PATCH", `/v1/bookings/${id}`, { status }),
+    markPaid: (id: string, method: "cash" | "card_on_site" | "transfer") => request<{ id: string }>("POST", `/v1/bookings/${id}/mark-paid`, { method }),
+    markUnpaid: (id: string) => request<{ id: string }>("POST", `/v1/bookings/${id}/mark-unpaid`),
+    bookingLink: (id: string) => request<{ url: string }>("GET", `/v1/bookings/${id}/link`),
+    paymentsDue: () => request<DueDto[]>("GET", "/v1/payments/due"),
+    paymentsMonth: (month?: string) => request<PaymentsMonthDto>("GET", `/v1/payments${month ? `?month=${month}` : ""}`),
+    stripeStatus: () => request<{ provider: string; connected: boolean; chargesEnabled: boolean; platformFeeBp: number }>("GET", "/v1/payments/stripe"),
+    stripeOnboarding: () => request<{ url: string }>("POST", "/v1/payments/stripe/onboarding"),
+
+    // Student space
+    myBookings: () => request<StudentBookingDto[]>("GET", "/v1/student/bookings"),
+
+    // Public (no account)
+    publicCoach: (slug: string) => request<PublicCoachDto>("GET", `/public/coaches/${encodeURIComponent(slug)}`),
+    publicSlots: (slug: string, q: { from: string; to: string; sessionTypeId: string; centerId?: string }) =>
+      request<PublicSlotsDto>(
+        "GET",
+        `/public/coaches/${encodeURIComponent(slug)}/slots?${range(q.from, q.to)}&sessionTypeId=${q.sessionTypeId}${q.centerId ? `&centerId=${q.centerId}` : ""}`,
+      ),
+    publicBook: (
+      slug: string,
+      input: {
+        sessionTypeId: string;
+        centerId: string;
+        startsAt: string;
+        lessonId?: string;
+        student: StudentContact;
+        paymentChoice?: "in_app" | "on_site";
+        consent: true;
+        whatsappConsent?: boolean;
+      },
+      idempotencyKey: string,
+    ) => request<BookingResultDto>("POST", `/public/coaches/${encodeURIComponent(slug)}/bookings`, input, { "idempotency-key": idempotencyKey }),
+    joinWaitlist: (slug: string, input: { sessionTypeId: string; centerId: string | null; day: string; student: StudentContact; consent: true }) =>
+      request<{ id: string }>("POST", `/public/coaches/${encodeURIComponent(slug)}/waitlist`, input),
+    managedBooking: (token: string) => request<ManagedBookingDto>("GET", `/public/bookings/${encodeURIComponent(token)}`),
+    cancelManagedBooking: (token: string) =>
+      request<{ alreadyCancelled: boolean; late: boolean; refunded: boolean }>("POST", `/public/bookings/${encodeURIComponent(token)}/cancel`),
+    payManagedBooking: (token: string) => request<{ checkoutUrl: string }>("POST", `/public/bookings/${encodeURIComponent(token)}/pay`),
+    icsUrl: (token: string) => `${opts.baseUrl.replace(/\/$/, "")}/public/bookings/${encodeURIComponent(token)}/ics`,
   };
 }
 

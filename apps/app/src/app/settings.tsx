@@ -4,7 +4,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { Body, Button, Card, ErrorView, Field, H2, Input, Loading, Row, Screen } from "../components/ui";
+import { Body, Button, Card, Checkbox, ErrorView, Field, H2, Input, Loading, Row, Screen } from "../components/ui";
 import { useApi } from "../lib/auth";
 
 export default function SettingsScreen() {
@@ -18,16 +18,32 @@ export default function SettingsScreen() {
   const coach = me.data?.coaches[0];
   const [travel, setTravel] = useState("");
   const [notice, setNotice] = useState("");
+  const [cancelHours, setCancelHours] = useState("24");
+  const [horizon, setHorizon] = useState("30");
+  const [hold, setHold] = useState("30");
+  const [reminders, setReminders] = useState(true);
 
   useEffect(() => {
     if (coach) {
       setTravel(String(coach.defaultTravelMinutes));
       setNotice(String(coach.minNoticeMinutes));
+      setCancelHours(String(coach.cancelFreeHours ?? 24));
+      setHorizon(String(coach.bookingHorizonDays ?? 30));
+      setHold(String(coach.bookingHoldMinutes ?? 30));
+      setReminders(coach.remindersEnabled ?? true);
     }
   }, [coach]);
 
   const saveCoach = useMutation({
-    mutationFn: () => api.updateCoach({ defaultTravelMinutes: Number(travel), minNoticeMinutes: Number(notice) }),
+    mutationFn: () =>
+      api.updateCoach({
+        defaultTravelMinutes: Number(travel),
+        minNoticeMinutes: Number(notice),
+        cancelFreeHours: Number(cancelHours),
+        bookingHorizonDays: Number(horizon),
+        bookingHoldMinutes: Math.max(30, Number(hold)),
+        remindersEnabled: reminders,
+      }),
     onSuccess: () => Promise.all(["me", "agenda"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   });
   const connect = useMutation({
@@ -77,6 +93,17 @@ export default function SettingsScreen() {
         <Field label={t("settings.minNotice")}>
           <Input value={notice} onChangeText={(v) => setNotice(v.replace(/\D/g, ""))} inputMode="numeric" style={{ width: 100 }} />
         </Field>
+        <H2>{t("settings.booking")}</H2>
+        <Field label={t("settings.cancelFreeHours")} help={t("settings.cancelFreeHoursHelp")}>
+          <Input testID="cancel-hours" value={cancelHours} onChangeText={(v) => setCancelHours(v.replace(/\D/g, ""))} inputMode="numeric" style={{ width: 100 }} />
+        </Field>
+        <Field label={t("settings.horizonDays")}>
+          <Input value={horizon} onChangeText={(v) => setHorizon(v.replace(/\D/g, ""))} inputMode="numeric" style={{ width: 100 }} />
+        </Field>
+        <Field label={t("settings.holdMinutes")}>
+          <Input value={hold} onChangeText={(v) => setHold(v.replace(/\D/g, ""))} inputMode="numeric" style={{ width: 100 }} />
+        </Field>
+        <Checkbox label={t("settings.reminders")} checked={reminders} onChange={setReminders} />
         {saveCoach.error ? <ErrorView error={saveCoach.error} /> : null}
         <Button title={t("common.save")} onPress={() => saveCoach.mutate()} loading={saveCoach.isPending} />
       </Card>

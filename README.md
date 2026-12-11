@@ -70,6 +70,15 @@ Sur l'écran de connexion, **« Essayer avec le compte démo »** connecte le co
 
 Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 
+### Réservations élèves et paiements (phase 2)
+
+- Lien public du coach : `${APP_PUBLIC_URL}/c/<slug>` (ex. `http://localhost:8081/c/coach-max`). L'élève réserve sans compte : coordonnées + accord RGPD.
+- Chaque email de confirmation contient un lien signé `/b/<jeton>` pour payer, ajouter à son agenda (.ics) ou annuler.
+- Avec `PAYMENT_PROVIDER=fake`, le paiement en ligne ouvre une page « MODE TEST » servie par l'API (`/dev/checkout/…`) : rien n'est débité. Le coach démo a déjà un compte de paiement test actif.
+- Avec Stripe : créer un compte Stripe, activer **Connect** (comptes Express), mettre `PAYMENT_PROVIDER=stripe`, `STRIPE_SECRET_KEY`, et créer un webhook vers `${API_PUBLIC_URL}/webhooks/stripe` (événements `checkout.session.completed`, `checkout.session.expired`, `account.updated`, y compris les comptes connectés) → `STRIPE_WEBHOOK_SECRET`. Chaque coach active ensuite son compte depuis **Menu → Paiements**.
+- Emails : `EMAIL_PROVIDER=fake` les affiche dans la console de l'API ; `resend` les envoie (domaine vérifié sur Resend, `RESEND_API_KEY`, `EMAIL_FROM`).
+- Rappels 24 h / 2 h, libération des paiements non finalisés et confirmation des cours collectifs : `JOBS_INTERVAL_SECONDS=60` dans l'API, ou un cron externe qui appelle `POST /internal/jobs/run` avec `Authorization: Bearer $CRON_SECRET`.
+
 ## Variables d'environnement
 
 | Variable | Où | Rôle |
@@ -80,6 +89,10 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 | `TOKEN_ENCRYPTION_KEY` | API | Clé AES-256-GCM (32 octets base64) des jetons d'intégration, et signature des états OAuth / webhooks. |
 | `CALENDAR_PROVIDER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | API | Fournisseur d'agenda. |
 | `API_PUBLIC_URL`, `APP_PUBLIC_URL`, `CORS_ORIGINS` | API | URLs publiques et origines autorisées. |
+| `PAYMENT_PROVIDER`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PLATFORM_FEE_BP` | API | Paiement en ligne (Stripe Connect ou bac à sable). |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | API | Emails (Resend ou console). |
+| `JOBS_INTERVAL_SECONDS`, `CRON_SECRET` | API | Rappels et tâches périodiques. |
+| `EXPO_PUBLIC_APP_URL` | App | Adresse publique de l'app, pour le lien de réservation affiché au coach. |
 | `EXPO_PUBLIC_*` | App | Publiques, incluses dans l'app. Aucun secret. |
 
 ## Tests
@@ -90,7 +103,9 @@ pnpm build:web && pnpm e2e      # Playwright, PC et téléphone, sur une base pa
 ```
 
 - **core** : calcul des créneaux (fuseaux, changement d'heure, trajets, exceptions, préavis), conflits.
-- **api** : isolation stricte entre coachs (API et SQL direct sous RLS), réservations concurrentes (contrainte d'exclusion), synchro agenda, signature des webhooks.
-- **e2e** : « le coach met ses dispos » (formulaire et glisser sur l'agenda), création de centre et de séance.
+- **core** (suite) : règle de paiement par centre, conditions d'annulation, places restantes en collectif, commission.
+- **integrations** : Stripe (charges vers le compte du coach, signature des webhooks).
+- **api** : isolation stricte entre coachs (API et SQL direct sous RLS), réservations concurrentes (contrainte d'exclusion), synchro agenda, signature des webhooks ; phase 2 : réservation publique, deux élèves sur le même créneau, clé d'idempotence, paiement en ligne puis webhook rejoué, remboursement, paiement expiré, annulation tardive, collectif complet / minimum non atteint, liste d'attente, rappels envoyés une seule fois, encaissement sur place, espace élève.
+- **e2e** : « le coach met ses dispos » (formulaire et glisser sur l'agenda), création de centre et de séance ; « l'élève réserve et paie » (en ligne, puis sur place avec annulation).
 
 Les tests API utilisent `DATABASE_URL` si défini, sinon `postgres://padel:padel@localhost:5432/padelcoach_test`. **Attention : ils vident la base visée.**

@@ -13,6 +13,7 @@ export default function MoreScreen() {
     { label: t("menu.centers"), icon: "business" as const, href: "/centers", testID: "menu-centers" },
     { label: t("menu.sessionTypes"), icon: "tennisball" as const, href: "/session-types", testID: "menu-session-types" },
     { label: t("menu.availability"), icon: "time" as const, href: "/availability", testID: "menu-availability" },
+    { label: t("menu.payments"), icon: "card" as const, href: "/payments", testID: "menu-payments" },
     { label: t("menu.settings"), icon: "settings" as const, href: "/settings", testID: "menu-settings" },
   ];
   return (

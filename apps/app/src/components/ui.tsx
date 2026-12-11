@@ -228,3 +228,44 @@ export function Empty({ text }: { text: string }) {
 export const styles = StyleSheet.create({
   flex: { flex: 1 },
 });
+
+export function Checkbox({ label, checked, onChange, testID }: { label: string; checked: boolean; onChange: (v: boolean) => void; testID?: string }) {
+  const c = useColors();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      aria-checked={checked}
+      onPress={() => onChange(!checked)}
+      style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: touch }}
+    >
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 6,
+          borderWidth: 2,
+          borderColor: checked ? c.primary : c.border,
+          backgroundColor: checked ? c.primary : "transparent",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {checked ? <Text style={{ color: c.primaryText, fontWeight: "900", fontSize: 14 }}>✓</Text> : null}
+      </View>
+      <Text style={{ color: c.text, fontSize: font.sm, flex: 1 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Small colored status label. */
+export function Badge({ label, tone = "muted" }: { label: string; tone?: "muted" | "success" | "warning" | "danger" }) {
+  const c = useColors();
+  const color = tone === "success" ? c.primary : tone === "warning" ? c.warning : tone === "danger" ? c.danger : c.textMuted;
+  return (
+    <View style={{ alignSelf: "flex-start", paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: withAlpha(color, 0.16) }}>
+      <Text style={{ color, fontSize: font.sm, fontWeight: "600" }}>{label}</Text>
+    </View>
+  );
+}

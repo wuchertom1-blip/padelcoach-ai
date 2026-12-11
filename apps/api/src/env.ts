@@ -21,6 +21,19 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   CORS_ORIGINS: z.string().default("http://localhost:8081,http://localhost:19006"),
+  /** "fake" = sandbox checkout page served by this API (dev, tests, demo). */
+  PAYMENT_PROVIDER: z.enum(["stripe", "fake"]).default("fake"),
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** Platform commission on online payments, in basis points (100 = 1 %). */
+  PLATFORM_FEE_BP: z.coerce.number().int().min(0).max(3000).default(0),
+  EMAIL_PROVIDER: z.enum(["resend", "fake"]).default("fake"),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default("PadelCoach AI <reservations@padelcoach.app>"),
+  /** Bearer secret for POST /internal/jobs/run (external cron). */
+  CRON_SECRET: z.string().min(16).optional(),
+  /** Run reminders / hold expiry inside the API process every N seconds (0 = off). */
+  JOBS_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -35,6 +48,15 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   }
   if (env.CALENDAR_PROVIDER === "google" && (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)) {
     throw new Error("CALENDAR_PROVIDER=google needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET");
+  }
+  if (env.PAYMENT_PROVIDER === "stripe" && (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET)) {
+    throw new Error("PAYMENT_PROVIDER=stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET");
+  }
+  if (env.EMAIL_PROVIDER === "resend" && !env.RESEND_API_KEY) {
+    throw new Error("EMAIL_PROVIDER=resend needs RESEND_API_KEY");
+  }
+  if (env.NODE_ENV === "production" && (env.PAYMENT_PROVIDER === "fake" || env.EMAIL_PROVIDER === "fake")) {
+    console.warn("⚠️  Fake payment or email provider in production: nothing real is charged or sent.");
   }
   return env;
 }

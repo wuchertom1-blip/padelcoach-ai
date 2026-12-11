@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { FakeCalendarProvider } from "@padelcoach/integrations";
+import { FakeCalendarProvider, FakeEmailProvider, FakePaymentProvider } from "@padelcoach/integrations";
 import { createApp } from "../src/app.js";
 import type { Deps } from "../src/context.js";
 import { createSql } from "../src/db.js";
@@ -18,7 +18,9 @@ export function setupTestApp() {
   });
   const sql = createSql(env.DATABASE_URL);
   const calendar = new FakeCalendarProvider();
-  const deps: Deps = { env, sql, calendar };
+  const payments = new FakePaymentProvider();
+  const email = new FakeEmailProvider();
+  const deps: Deps = { env, sql, calendar, payments, email };
   const app = createApp(deps);
 
   /** Creates an auth user (+ profile through the trigger), optionally with a coach space. */
@@ -43,5 +45,22 @@ export function setupTestApp() {
     return { id, coachId, call };
   }
 
-  return { app, sql, calendar, deps, createUser, close: () => sql.end() };
+    /** Unauthenticated request (public booking pages). */
+  const pub = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const res = await app.request(path, {
+      method,
+      headers: { "content-type": "application/json", ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let parsed: any = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = text;
+    }
+    return { status: res.status, body: parsed, headers: res.headers };
+  };
+
+  return { app, sql, calendar, payments, email, deps, createUser, pub, close: () => sql.end() };
 }

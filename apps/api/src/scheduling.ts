@@ -18,7 +18,7 @@ export interface SchedulingData {
   lessons: (LessonRef & { sessionTypeId: string; courtStatus: string; bookedCount: number })[];
   externalEvents: { id: string; title: string; startsAt: string; endsAt: string }[];
   travelTimes: TravelTime[];
-  sessionTypes: (SessionTypeRef & { name: string; color: string | null })[];
+  sessionTypes: (SessionTypeRef & { name: string; color: string | null; minStudents: number; maxStudents: number })[];
 }
 
 /**
@@ -46,7 +46,7 @@ export async function loadScheduling(tx: Tx, coachId: string, from: string, to: 
     where coach_id = ${coachId} and ends_at > ${from} and starts_at < ${to} order by starts_at`;
   const travel = await tx`select center_a_id, center_b_id, minutes from center_travel_times where coach_id = ${coachId}`;
   const sessionTypes = await tx`
-    select st.id, st.name, st.color, st.duration_minutes,
+    select st.id, st.name, st.color, st.duration_minutes, st.min_students, st.max_students,
            coalesce(array_agg(sp.center_id) filter (where sp.center_id is not null), '{}') as center_ids
     from session_types st left join session_prices sp on sp.session_type_id = st.id
     where st.coach_id = ${coachId} and st.archived_at is null group by st.id`;
@@ -100,6 +100,8 @@ export async function loadScheduling(tx: Tx, coachId: string, from: string, to: 
       name: s.name as string,
       color: (s.color as string | null) ?? null,
       durationMinutes: s.durationMinutes as number,
+      minStudents: s.minStudents as number,
+      maxStudents: s.maxStudents as number,
       centerIds: s.centerIds as string[],
     })),
   };
