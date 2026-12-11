@@ -29,6 +29,7 @@ export const WA_TEMPLATES = [
   { name: "relance_paiement", body: "Petit rappel : le cours du {{1}} ({{2}}) n'est pas encore réglé. Tu peux payer ici : {{3}}", params: ["date", "montant", "lien"] },
   { name: "compte_rendu_cours", body: "Ton coach a laissé un retour sur ton cours du {{1}} : {{2}}", params: ["date", "lien"] },
   { name: "demande_terrain", body: "Bonjour, {{1}} souhaite réserver un terrain {{2}}. Une fois réservé, confirmez en un clic : {{3}}", params: ["coach", "quand", "lien"] },
+  { name: "message_du_coach", body: "Message de {{1}} : {{2}}", params: ["coach", "message"] },
   { name: "place_liberee", body: "Une place s'est libérée {{1}} 🎾 Réserve vite : {{2}}", params: ["quand", "lien"] },
 ] as const;
 

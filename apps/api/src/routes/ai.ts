@@ -9,6 +9,7 @@ import { type FetchApp, internalApi } from "../ai/internal.js";
 
 const chatSchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
+  customAgentId: z.string().uuid().nullable().optional(),
   text: z.string().trim().min(1).max(4000),
   viaVoice: z.boolean().optional(),
 });

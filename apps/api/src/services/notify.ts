@@ -68,7 +68,8 @@ type Kind =
   | "payment_request"
   | "coach_tip"
   | "coach_alert"
-  | "court_request";
+  | "court_request"
+  | "automation_message";
 
 export function compose(
   kind: Kind,
@@ -164,6 +165,7 @@ export function compose(
         subject: `Demande de terrain : ${when}`,
         text: `Bonjour,\n\n${l.coachName} souhaite réserver un terrain ${when} (${l.sessionName}, ${extra.reason ?? ""}).\nUne fois le terrain réservé, confirmez en un clic : ${extra.manageUrl}\n\nMerci !${sign}`,
       };
+    case "automation_message":
     case "coach_alert":
       return { subject: extra.reason ?? "PadelCoach", text: extra.message ?? "" };
     case "coach_tip":

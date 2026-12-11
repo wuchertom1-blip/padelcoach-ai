@@ -1,4 +1,5 @@
 import { formatEuros } from "@padelcoach/core";
+import { AUTOMATION_TOOLS } from "./automation-tools.js";
 import { COMMUNICATION_TOOLS } from "./communication-tools.js";
 import { DateTime } from "luxon";
 import { z } from "zod";
@@ -601,6 +602,7 @@ export const TOOLS: Tool[] = [
   sendPaymentLinks,
   exportAccounting,
   ...COMMUNICATION_TOOLS,
+  ...AUTOMATION_TOOLS,
 ];
 
 export const toolByName = (name: string) => TOOLS.find((t) => t.name === name);
@@ -609,6 +611,8 @@ export const toolByName = (name: string) => TOOLS.find((t) => t.name === name);
 export function isSensitive(tool: WriteTool, plan: Record<string, unknown>): boolean {
   if (tool.sensitive) return true;
   if (tool.name === "move_lesson") return Boolean(plan.notify);
+  // A rule that will write to students on its own.
+  if (tool.name === "create_automation") return (plan.action as { type: string }).type === "message_student" && !plan.requireApproval;
   if (tool.name === "add_lesson_note") return (plan.note as { visibility: string }).visibility === "shared";
   return false;
 }

@@ -18,6 +18,8 @@ export default function MoreScreen() {
     { label: t("menu.payments"), icon: "card" as const, href: "/payments", testID: "menu-payments" },
     { label: t("menu.whatsapp"), icon: "logo-whatsapp" as const, href: "/whatsapp", testID: "menu-whatsapp" },
     { label: t("menu.instagram"), icon: "logo-instagram" as const, href: "/instagram", testID: "menu-instagram" },
+    { label: t("menu.automations"), icon: "flash-outline" as const, href: "/automations", testID: "menu-automations" },
+    { label: t("menu.agents"), icon: "people-circle-outline" as const, href: "/agents", testID: "menu-agents" },
     { label: t("menu.ai"), icon: "sparkles" as const, href: "/ai-settings", testID: "menu-ai" },
     { label: t("menu.journal"), icon: "document-text" as const, href: "/ai-journal", testID: "menu-ai-journal" },
     { label: t("menu.settings"), icon: "settings" as const, href: "/settings", testID: "menu-settings" },

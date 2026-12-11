@@ -1,3 +1,4 @@
+import { runAutomations } from "./automations.js";
 import { processCourts } from "./courts.js";
 import type { Deps } from "../context.js";
 import { asSystem, iso } from "../db.js";
@@ -17,6 +18,7 @@ export interface JobsReport {
   historyPurged: number;
   courtsRequested: number;
   courtAlerts: number;
+  automations: number;
 }
 
 const HOUR = 3_600_000;
@@ -37,6 +39,7 @@ export async function runJobs(deps: Deps, now = new Date()): Promise<JobsReport>
     historyPurged: 0,
     courtsRequested: 0,
     courtAlerts: 0,
+    automations: 0,
   };
 
   // 1. Online payment not completed in time: free the seat.
@@ -101,6 +104,9 @@ export async function runJobs(deps: Deps, now = new Date()): Promise<JobsReport>
   const courts = await processCourts(deps, now);
   report.courtsRequested = courts.requested;
   report.courtAlerts = courts.alerts;
+
+  // 8. The coach's automations (post-lesson message, relaunches, reviews, weekly recap…).
+  report.automations = (await runAutomations(deps, now)).runs;
   return report;
 }
 
