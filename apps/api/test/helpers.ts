@@ -1,5 +1,12 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { FakeCalendarProvider, FakeEmailProvider, FakeLlmProvider, FakePaymentProvider } from "@padelcoach/integrations";
+import {
+  FakeCalendarProvider,
+  FakeEmailProvider,
+  FakeLlmProvider,
+  FakeMessagingProvider,
+  FakePaymentProvider,
+  FakeSpeechProvider,
+} from "@padelcoach/integrations";
 import { createApp } from "../src/app.js";
 import type { Deps } from "../src/context.js";
 import { createSql } from "../src/db.js";
@@ -21,7 +28,9 @@ export function setupTestApp() {
   const payments = new FakePaymentProvider();
   const email = new FakeEmailProvider();
   const llm = new FakeLlmProvider();
-  const deps: Deps = { env, sql, calendar, payments, email, llm };
+  const messaging = new FakeMessagingProvider();
+  const speech = new FakeSpeechProvider();
+  const deps: Deps = { env, sql, calendar, payments, email, llm, messaging, speech };
   const app = createApp(deps);
 
   /** Creates an auth user (+ profile through the trigger), optionally with a coach space. */
@@ -63,5 +72,5 @@ export function setupTestApp() {
     return { status: res.status, body: parsed, headers: res.headers };
   };
 
-  return { app, sql, calendar, payments, email, llm, deps, createUser, pub, close: () => sql.end() };
+  return { app, sql, calendar, payments, email, llm, messaging, speech, deps, createUser, pub, close: () => sql.end() };
 }

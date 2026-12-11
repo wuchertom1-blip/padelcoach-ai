@@ -5,3 +5,5 @@ export * from "./payments.js";
 export * from "./email.js";
 export * from "./llm.js";
 export * from "./fake-llm.js";
+export * from "./messaging.js";
+export * from "./speech.js";

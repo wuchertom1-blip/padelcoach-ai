@@ -41,7 +41,7 @@ body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:g
 h1{font-size:28px;margin:16px 0 4px}p{color:#94a3b8}button{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px}
 .pay{background:#22c55e;color:#052e16}.cancel{background:transparent;color:#94a3b8;border:1px solid #334155}
 </style></head><body><div class="card"><span class="badge">MODE TEST · aucun débit réel</span>
-<h1>${esc(amount)}</h1><p>${esc(co.description)}</p><p>${esc(co.customerEmail)}</p>
+<h1>${esc(amount)}</h1><p>${esc(co.description)}</p><p>${esc(co.customerEmail ?? "")}</p>
 ${co.status === "open" ? `<form method="post" action="/dev/checkout/${id}/pay"><button class="pay" type="submit">Payer ${esc(amount)}</button></form>
 <form method="get" action="${esc(co.cancelUrl)}"><button class="cancel" type="submit">Annuler</button></form>` : `<p>Ce paiement est ${co.status === "paid" ? "déjà réglé" : "expiré"}.</p>`}
 </div></body></html>`);

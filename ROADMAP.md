@@ -8,8 +8,8 @@
 | 1 | Cœur coach : auth, multi-centres, séances, dispos, agenda, créneaux libres, sync Google Agenda | ✅ livrée |
 | 2 | Réservation élèves, lien public, annulation, liste d'attente, rappels email, Stripe Connect, paiement sur place | ✅ livrée |
 | 3 | Fiche élève, historique, stats, catégories et notes, commentaires, plans de progression, tableau de bord | ✅ livrée |
-| 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ✅ livrée (à valider) |
-| 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ⏳ à faire |
+| 4 | Chat IA du coach : orchestrateur, agents, cartes de confirmation, mode vocal, journal d'audit | ✅ livrée |
+| 5 | WhatsApp : numéro, agent élèves, groupes, annonces, templates, style du coach, vocaux | ✅ livrée (à valider) |
 | 6 | Instagram et terrains : visuels, publication, notification des clubs, assistance Playtomic | ⏳ à faire |
 | 7 | Agents personnalisés, moteur d'automatisations | ⏳ à faire |
 | 8 | SaaS : abonnement coach, onboarding, landing, publication stores | ⏳ à faire |
@@ -52,7 +52,7 @@
 - [x] Espace élève (compte optionnel) : réservations rattachées par email confirmé
 - [x] Clé d'idempotence sur la réservation, verrou par coach contre les doubles réservations
 - [ ] Synchro temps réel PC ↔ téléphone (Supabase Realtime) — reportée : l'app recharge à chaque ouverture d'écran, à brancher avec le déploiement Supabase
-- [ ] Rappels WhatsApp — phase 5
+- [x] Rappels WhatsApp — faits en phase 5 (modèle `rappel_cours`)
 
 ## Phase 3 : détail
 
@@ -85,8 +85,27 @@
 - [x] Les agents passent par les mêmes endpoints que l'app, avec les droits du coach (RLS) ; protection contre l'injection (résultats d'outils traités comme des données, écritures toujours confirmées)
 - [x] Mode vocal : dictée (appui long ou appui court jusqu'au silence), transcription en direct, réponses lues pendant qu'elles s'écrivent, interruption, mains libres, choix de la voix
 - [x] Modèle de démo sans clé (réponses programmées pour les 6 exemples du cahier des charges) ; Claude dès que `LLM_PROVIDER=anthropic`
-- [ ] Agents Réservation élèves et Communication — phase 5 (WhatsApp)
+- [x] Agent Réservation élèves — fait en phase 5 (WhatsApp) ; agent Communication (Instagram) en phase 6
 - [ ] Transcription côté serveur (pour les navigateurs sans dictée, ex. Firefox) — si besoin après tests terrain
+
+## Phase 5 : détail
+
+- [x] Connexion du numéro WhatsApp Business : Embedded Signup de Meta (web, mode coexistence : le coach garde son app WhatsApp Business), jeton manuel (fournisseur type 360dialog / Twilio), numéro de test en bac à sable
+- [x] Coexistence : demande de l'historique à la connexion, réception de l'historique et des messages que le coach tape dans son app (webhooks `history`, `smb_message_echoes`)
+- [x] Agent Réservation élèves : créneaux libres en liste interactive, réservation d'un geste, élève inconnu → prénom et nom puis réservation, ses cours, annulation (tardive = due), liste d'attente
+- [x] Règles de sécurité : l'agent ne voit que les créneaux libres et les données de l'élève qui écrit ; messages traités comme des données ; escalade vers le coach (email) quand il ne sait pas, mécontentement ou demande hors règles ; l'agent se tait ensuite jusqu'à la réponse du coach
+- [x] Mode apprentissage : brouillons validés ou corrigés d'un geste, taux de validation affiché, proposition de passer en automatique au-delà du seuil (90 % par défaut)
+- [x] Style du coach : import des exports « Exporter la discussion » (.txt / .zip, Android et iOS), profil en clair et modifiable (tu/vous, emojis, longueur, formules, expressions, heures sans réponse, réponses types), bibliothèque d'exemples réels utilisée en few-shot par similarité ; apprentissage continu sur ses réponses et corrections
+- [x] RGPD : accord du coach (élèves informés) obligatoire ; seuls les exemples et le profil sont gardés ; historique brut synchronisé supprimé après le délai choisi (7 jours par défaut)
+- [x] Notes vocales : transcription des vocaux des élèves, réponse en vocal (OGG/OPUS) jamais / toujours / si l'élève en envoie ; voix ElevenLabs au choix, voix clonée seulement avec l'accord explicite du coach
+- [x] Le coach pilote son assistant depuis son numéro perso (texte ou vocal) : même chat que dans l'app, les actions demandent un « oui »
+- [x] Groupes (Groups API) : création depuis l'app, lien d'invitation à partager, message et épingle
+- [x] Annonces récurrentes : « chaque dimanche à 18h, les créneaux libres de la semaine dans le groupe X », groupées par jour et par centre avec le lien de réservation ; validation manuelle ou envoi automatique ; rien si aucun créneau ; relance le mercredi s'il reste des places
+- [x] Rappels 24 h / 2 h par modèle validé (`rappel_cours`) aux élèves qui ont accepté WhatsApp ; fenêtre de 24 h respectée pour les messages libres
+- [x] Webhook signé (X-Hub-Signature-256), idempotent (même message reçu deux fois = traité une fois), limité en débit
+- [x] Simulateur dans l'app (bac à sable) pour jouer l'élève ou le coach
+- [ ] Notifications push au coach (escalade, brouillon) — avec les builds stores (phase 8) ; par email en attendant
+- [ ] Réponse aux appels WhatsApp (Calling API) — plus tard, comme prévu au cahier des charges
 
 ## Parité des plateformes
 
@@ -114,6 +133,10 @@
 | Réponses streamées | ✅ expo/fetch | ✅ expo/fetch | ✅ fetch |
 | Dictée vocale | ✅ build de dev requis (expo-speech-recognition) | ✅ build de dev requis | ✅ Chrome, Edge, Safari (pas Firefox) |
 | Réponses à voix haute, choix de la voix | ✅ expo-speech | ✅ expo-speech | ✅ speechSynthesis |
+| WhatsApp : conversations, brouillons, simulateur | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
+| WhatsApp : connexion Meta (Embedded Signup) | — (depuis le PC) | — (depuis le PC) | ✅ code (SDK Facebook) |
+| WhatsApp : import d'un export (.txt / .zip) | ✅ expo-document-picker | ✅ expo-document-picker | ✅ sélecteur de fichier |
+| WhatsApp : groupes, annonces, style | ✅ code | ✅ code | ✅ testé e2e (PC + mobile) |
 | Mode sombre | ✅ | ✅ | ✅ |
 
 « code » = même code partagé, compilé pour la plateforme, pas encore vérifié sur un vrai appareil. À faire avant validation : un passage sur un iPhone et un Android via Expo Go ou un build de développement.

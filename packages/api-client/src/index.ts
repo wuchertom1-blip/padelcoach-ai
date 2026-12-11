@@ -521,6 +521,127 @@ export interface ApiClientOptions {
   fetchImpl?: typeof fetch;
 }
 
+
+// ---- Phase 5: WhatsApp
+
+export interface WhatsAppStatusDto {
+  connected: boolean;
+  sandbox: boolean;
+  displayPhone: string | null;
+  coexistence: boolean;
+  historyRequestedAt: string | null;
+  embeddedSignup: { appId: string; configId: string; version: string } | null;
+  settings: {
+    replyMode: "draft" | "auto";
+    voiceReply: "never" | "always" | "when_voice";
+    ownerPhone: string | null;
+    autoThreshold: number;
+    historyRetentionDays: number;
+    voiceId: string | null;
+    voiceCloneConsent: boolean;
+  };
+  learning: { decided: number; pending: number; validationRate: number | null; suggestAuto: boolean };
+  escalated: number;
+}
+
+export interface WaConversationDto {
+  id: string;
+  waId: string;
+  name: string;
+  studentId: string | null;
+  lastText: string;
+  lastMessageAt: string;
+  windowOpen: boolean;
+  escalated: { at: string; reason: string } | null;
+  unread: number;
+  drafts: number;
+}
+
+export interface WaMessageDto {
+  id: string;
+  direction: "in" | "out";
+  kind: "text" | "audio" | "reply" | "list" | "buttons" | "template";
+  text: string;
+  payload: { rows?: { id: string; title: string; description?: string }[]; button?: string; id?: string; name?: string } | null;
+  status: "received" | "draft" | "sent" | "edited" | "rejected" | "failed";
+  author: "student" | "agent" | "coach" | "system";
+  viaVoice: boolean;
+  originalText?: string | null;
+  createdAt: string;
+}
+
+export interface WaConversationDetailDto {
+  id: string;
+  waId: string;
+  name: string;
+  studentId: string | null;
+  windowOpen: boolean;
+  escalated: { at: string; reason: string } | null;
+  messages: WaMessageDto[];
+}
+
+export interface StyleProfileDto {
+  address: "tu" | "vous";
+  familiarity: number;
+  emojis: string[];
+  emojiRate: number;
+  avgWords: number;
+  greetings: string[];
+  signoffs: string[];
+  expressions: string[];
+  quietHours: number[];
+  faq: Record<string, string>;
+  notes: string;
+  sampleSize: number;
+}
+
+export interface WaStyleDto {
+  profile: StyleProfileDto;
+  description: string[];
+  learnt: boolean;
+  examples: number;
+  liveExamples: number;
+  imports: { source: string; messages: number; pairs: number; createdAt: string }[];
+}
+
+export interface WaGroupDto {
+  id: string;
+  groupId: string;
+  subject: string;
+  inviteLink: string | null;
+  centerId: string | null;
+  centerName: string | null;
+  createdAt: string;
+}
+
+export interface BroadcastRuleDto {
+  id: string;
+  channel: "whatsapp_group" | "instagram_story" | "instagram_post";
+  waGroupId: string | null;
+  centerId: string | null;
+  sessionTypeId: string | null;
+  weekday: number;
+  time: string;
+  horizonDays: number;
+  requireApproval: boolean;
+  skipIfEmpty: boolean;
+  followupWeekday: number | null;
+  enabled: boolean;
+}
+
+export interface BroadcastDto {
+  id: string;
+  ruleId: string | null;
+  channel: string;
+  target: string;
+  text: string;
+  mediaUrl: string | null;
+  status: "proposed" | "sent" | "cancelled" | "skipped" | "failed";
+  error: string | null;
+  createdAt: string;
+  sentAt: string | null;
+}
+
 export function createApiClient(opts: ApiClientOptions) {
   const f = opts.fetchImpl ?? fetch;
 
@@ -708,6 +829,49 @@ export function createApiClient(opts: ApiClientOptions) {
       if (!res.ok) return failure(res);
       return res.text();
     },
+
+    // WhatsApp
+    whatsapp: () => request<WhatsAppStatusDto>("GET", "/v1/whatsapp"),
+    connectWhatsApp: (
+      input:
+        | { mode: "sandbox" }
+        | { mode: "embedded"; code: string; phoneNumberId: string; wabaId: string; displayPhone?: string; coexistence?: boolean }
+        | { mode: "token"; accessToken: string; phoneNumberId: string; wabaId?: string | null; displayPhone?: string },
+    ) => request<{ connected: true; displayPhone: string }>("POST", "/v1/whatsapp/connect", input),
+    disconnectWhatsApp: () => request<void>("DELETE", "/v1/whatsapp/connect"),
+    updateWhatsAppSettings: (input: Partial<Omit<WhatsAppStatusDto["settings"], "ownerPhone" | "voiceId">> & { ownerPhone?: string | null; voiceId?: string | null }) =>
+      request<{ ok: true }>("PATCH", "/v1/whatsapp/settings", input),
+    waTemplates: () => request<{ name: string; body: string; params: string[] }[]>("GET", "/v1/whatsapp/templates"),
+    waConversations: () => request<WaConversationDto[]>("GET", "/v1/whatsapp/conversations"),
+    waConversation: (id: string) => request<WaConversationDetailDto>("GET", `/v1/whatsapp/conversations/${id}`),
+    waSend: (id: string, text: string) => request<{ id: string; status: string }>("POST", `/v1/whatsapp/conversations/${id}/messages`, { text }),
+    waResolve: (id: string) => request<{ ok: true }>("POST", `/v1/whatsapp/conversations/${id}/resolve`),
+    waApprove: (messageId: string, text?: string) => request<{ ok: true; status: string }>("POST", `/v1/whatsapp/messages/${messageId}/approve`, { text }),
+    waReject: (messageId: string) => request<{ ok: true }>("POST", `/v1/whatsapp/messages/${messageId}/reject`),
+    waStyle: () => request<WaStyleDto>("GET", "/v1/whatsapp/style"),
+    updateWaStyle: (input: Partial<Pick<StyleProfileDto, "address" | "emojis" | "greetings" | "signoffs" | "notes" | "faq">>) =>
+      request<{ profile: StyleProfileDto; description: string[] }>("PUT", "/v1/whatsapp/style", input),
+    waImportHistory: (input: { text?: string; zipBase64?: string; coachName?: string; consent: true }) =>
+      request<{ messages: number; pairs: number; description: string[] } | { needsCoachName: true; authors: { name: string; count: number }[] }>(
+        "POST",
+        "/v1/whatsapp/history/import",
+        input,
+      ),
+    waGroups: () => request<WaGroupDto[]>("GET", "/v1/whatsapp/groups"),
+    createWaGroup: (input: { subject: string; centerId?: string | null }) => request<WaGroupDto>("POST", "/v1/whatsapp/groups", input),
+    postToWaGroup: (id: string, input: { text: string; pin?: boolean }) => request<{ id: string }>("POST", `/v1/whatsapp/groups/${id}/messages`, input),
+    broadcastRules: () => request<BroadcastRuleDto[]>("GET", "/v1/broadcast-rules"),
+    createBroadcastRule: (input: Partial<Omit<BroadcastRuleDto, "id">> & { weekday: number; time: string }) =>
+      request<BroadcastRuleDto>("POST", "/v1/broadcast-rules", input),
+    updateBroadcastRule: (id: string, input: Partial<Omit<BroadcastRuleDto, "id">>) => request<BroadcastRuleDto>("PATCH", `/v1/broadcast-rules/${id}`, input),
+    deleteBroadcastRule: (id: string) => request<void>("DELETE", `/v1/broadcast-rules/${id}`),
+    broadcasts: () => request<BroadcastDto[]>("GET", "/v1/broadcasts"),
+    previewBroadcast: (input: { horizonDays?: number; centerId?: string | null; followup?: boolean }) =>
+      request<{ text: string | null; count: number }>("POST", "/v1/broadcasts/preview", input),
+    sendBroadcast: (id: string, text?: string) => request<BroadcastDto>("POST", `/v1/broadcasts/${id}/send`, { text }),
+    cancelBroadcast: (id: string) => request<{ ok: true }>("POST", `/v1/broadcasts/${id}/cancel`),
+    waSandbox: (input: { from: string; name?: string; text: string; replyId?: string; replyTitle?: string; voice?: boolean }) =>
+      request<{ conversationId: string | null; messages: WaMessageDto[] }>("POST", "/v1/whatsapp/sandbox/inbound", input),
 
     // Student space
     myBookings: () => request<StudentBookingDto[]>("GET", "/v1/student/bookings"),

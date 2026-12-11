@@ -86,6 +86,14 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 - Modèle : `LLM_MODEL` (défaut `claude-opus-5-5`), orchestrateur `LLM_ROUTER_MODEL`. Budget par coach dans **Menu → Assistant IA**.
 - Dictée vocale sur iPhone / Android : le module natif `expo-speech-recognition` demande un **build de développement** (`npx expo run:ios` / `run:android` ou `eas build --profile development`), pas Expo Go. Sur le web : Chrome, Edge ou Safari.
 
+### WhatsApp (phase 5)
+
+- Sans compte Meta, **Menu → WhatsApp → Essayer avec un numéro de test** : bac à sable avec un simulateur pour jouer l'élève (ou le coach depuis son numéro perso).
+- En vrai : créer une app Meta (WhatsApp + Facebook Login for Business), une configuration Embedded Signup, puis `WHATSAPP_PROVIDER=whatsapp`, `META_APP_ID`, `META_APP_SECRET`, `META_SIGNUP_CONFIG_ID`, `WHATSAPP_VERIFY_TOKEN`. Webhook : `https://<api>/webhooks/whatsapp` (champs `messages`, `history`, `smb_message_echoes`, `group_lifecycle_update`).
+- Modèles à faire valider dans le WhatsApp Manager (liste dans l'app, **WhatsApp → Réglages**) : `rappel_cours`, `confirmation_reservation`, `relance_paiement`, `compte_rendu_cours`, `place_liberee`.
+- Notes vocales : `SPEECH_PROVIDER=elevenlabs` et `ELEVENLABS_API_KEY` (voix par défaut `ELEVENLABS_VOICE_ID`).
+- Les annonces récurrentes et rappels tournent avec les tâches périodiques (`JOBS_INTERVAL_SECONDS` ou `POST /internal/jobs/run`).
+
 ## Variables d'environnement
 
 | Variable | Où | Rôle |
@@ -100,6 +108,8 @@ Sans compte Google, `CALENDAR_PROVIDER=fake` simule un agenda en mémoire.
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | API | Emails (Resend ou console). |
 | `JOBS_INTERVAL_SECONDS`, `CRON_SECRET` | API | Rappels et tâches périodiques. |
 | `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `LLM_MODEL`, `LLM_ROUTER_MODEL` | API | Assistant IA (`fake` = démo sans clé, `anthropic` = Claude). |
+| `WHATSAPP_PROVIDER`, `META_APP_ID`, `META_APP_SECRET`, `META_SIGNUP_CONFIG_ID`, `WHATSAPP_VERIFY_TOKEN`, `META_GRAPH_VERSION` | API | WhatsApp (`fake` = bac à sable, `whatsapp` = Cloud API). |
+| `SPEECH_PROVIDER`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | API | Transcription des vocaux et réponses vocales. |
 | `EXPO_PUBLIC_APP_URL` | App | Adresse publique de l'app, pour le lien de réservation affiché au coach. |
 | `EXPO_PUBLIC_*` | App | Publiques, incluses dans l'app. Aucun secret. |
 
@@ -118,6 +128,10 @@ pnpm build:web && pnpm e2e      # Playwright, PC et téléphone, sur une base pa
 - **api** (phase 3) : catégories, comptes rendus privés / partagés (email une seule fois), refus d'un élève absent du cours, fiche et stats, plans, objectifs, espace élève sans fuite des notes privées, isolation entre coachs (API et SQL), tableau de bord.
 - **integrations** (phase 4) : faux modèle (les 6 demandes d'exemple, dates résolues), coût des jetons.
 - **api** (phase 4) : routage, historique envoyé en texte seul, dispos proposées puis créées à la validation et défaites, double clic, cours de Léa déplacé avec email, élève inconnu, historique de Thomas, compte rendu dicté, plan de 6 séances, annulation d'une carte, liens de paiement (non réversibles), export CSV, mode automatique (sauf actions sensibles), journal, budget (402), streaming SSE, isolation entre coachs.
+- **core** (phase 5) : lecture des exports WhatsApp (Android, iOS, messages sur plusieurs lignes), paires question → réponse, profil de style en clair, réponses types, annonce des créneaux.
+- **integrations** (phase 5) : webhook WhatsApp (textes, listes, vocaux, historique, échos), corps de l'API Cloud (listes, groupes, modèles), signature, intentions des élèves.
+- **api** (phase 5) : bac à sable connecté et historique demandé, brouillon puis validation, réservation depuis la liste (une seule fois même rejouée), élève inconnu, vocal transcrit et réponse vocale, escalade puis réponse du coach (exemple appris), message d'élève traité comme une donnée, commandes du coach avec « oui », import d'un export (sans accord refusé), groupe et annonce proposée puis envoyée une fois, webhook signé et rejoué, rappel par modèle.
+- **e2e** : WhatsApp (brouillon validé, réservation d'un numéro inconnu, style affiché, groupe créé avec son lien).
 - **e2e** : chat IA (dispos validées puis défaites, journal ; historique et impayés en cartes ; lien de paiement annulé ; panneau à côté de l'agenda sur PC ; bouton flottant sur téléphone).
 - **e2e** : « le coach met ses dispos » (formulaire et glisser sur l'agenda), création de centre et de séance ; « l'élève réserve et paie » (en ligne, puis sur place avec annulation) ; suivi élève (fiche, compte rendu noté et partagé, nouvel élève avec objectif, tableau de bord).
 

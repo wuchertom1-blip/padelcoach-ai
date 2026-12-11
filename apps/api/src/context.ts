@@ -1,4 +1,4 @@
-import type { CalendarProvider, EmailProvider, LlmProvider, PaymentProvider } from "@padelcoach/integrations";
+import type { CalendarProvider, EmailProvider, LlmProvider, MessagingProvider, PaymentProvider, SpeechProvider } from "@padelcoach/integrations";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { z } from "zod";
@@ -13,6 +13,8 @@ export interface Deps {
   payments: PaymentProvider;
   email: EmailProvider;
   llm: LlmProvider;
+  messaging: MessagingProvider;
+  speech: SpeechProvider;
 }
 
 export type AppEnv = { Variables: AuthVars & { coachId: string } };

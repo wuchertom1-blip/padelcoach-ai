@@ -10,7 +10,7 @@ export interface CheckoutInput {
   amountCents: number;
   platformFeeCents: number;
   description: string;
-  customerEmail: string;
+  customerEmail?: string;
   successUrl: string;
   cancelUrl: string;
   /** Epoch ms. Stripe requires at least 30 minutes ahead. */
@@ -91,7 +91,7 @@ export class StripeProvider implements PaymentProvider {
       mode: "payment",
       success_url: input.successUrl,
       cancel_url: input.cancelUrl,
-      customer_email: input.customerEmail,
+      ...(input.customerEmail ? { customer_email: input.customerEmail } : {}),
       expires_at: String(Math.floor(input.expiresAt / 1000)),
       locale: "fr",
       "line_items[0][quantity]": "1",
