@@ -60,16 +60,16 @@ export async function seed(url: string): Promise<void> {
                 -- Sandbox account: works with PAYMENT_PROVIDER=fake only. With real Stripe, onboard from the app.
                 ${process.env.PAYMENT_PROVIDER === "stripe" ? null : "acct_fake_demo"}, ${process.env.PAYMENT_PROVIDER !== "stripe"}) returning id`;
       const coachId = coach!.id as string;
-      await tx`update coaches set instagram_caption = '#padel #lyon #coursdepadel', subscription_status = 'active',
+      await tx`update coaches set instagram_caption = '#padel #lyon #coursdepadel', brand_color = '#D9774B', subscription_status = 'active',
         billing_customer_id = 'cus_demo', billing_subscription_id = 'sub_demo', current_period_end = now() + interval '20 days' where id = ${coachId}`;
 
       const [lyon] = await tx`
         insert into centers (coach_id, name, address, court_count, color, booking_platform, contact_email, contact_whatsapp, payment_rule, court_mode)
-        values (${coachId}, 'Padel Club Lyon', '12 rue du Padel, 69007 Lyon', 6, '#22c55e', 'playtomic',
+        values (${coachId}, 'Padel Club Lyon', '12 rue du Padel, 69007 Lyon', 6, '#D9774B', 'playtomic',
                 'accueil@padelclub-lyon.example', '+33600000001', 'in_app', 'playtomic_assist') returning id`;
       const [villeurbanne] = await tx`
         insert into centers (coach_id, name, address, court_count, color, booking_platform, contact_email, payment_rule, court_mode)
-        values (${coachId}, 'Urban Padel Villeurbanne', '5 avenue des Sports, 69100 Villeurbanne', 4, '#3b82f6', 'other',
+        values (${coachId}, 'Urban Padel Villeurbanne', '5 avenue des Sports, 69100 Villeurbanne', 4, '#4E9A6B', 'other',
                 'contact@urbanpadel.example', 'on_site', 'notify_club') returning id`;
       const centerIds = [lyon!.id as string, villeurbanne!.id as string];
       for (const [i, id] of centerIds.entries()) {
@@ -81,9 +81,9 @@ export async function seed(url: string): Promise<void> {
       await tx`insert into center_travel_times (coach_id, center_a_id, center_b_id, minutes) values (${coachId}, ${a!}, ${b!}, 25)`;
 
       const sessionDefs = [
-        { name: "Cours individuel 1h", duration: 60, min: 1, max: 1, color: "#22c55e", prices: [5000, 4500] },
-        { name: "Collectif 4 joueurs 1h30", duration: 90, min: 3, max: 4, color: "#f59e0b", prices: [2500, 2200] },
-        { name: "Match coaché 1h30", duration: 90, min: 4, max: 4, color: "#a855f7", prices: [3000, 0] },
+        { name: "Cours individuel 1h", duration: 60, min: 1, max: 1, color: "#D9774B", prices: [5000, 4500] },
+        { name: "Collectif 4 joueurs 1h30", duration: 90, min: 3, max: 4, color: "#D4A246", prices: [2500, 2200] },
+        { name: "Match coaché 1h30", duration: 90, min: 4, max: 4, color: "#6F8FB8", prices: [3000, 0] },
       ];
       const sessions: { id: string; duration: number; max: number; prices: number[] }[] = [];
       for (const s of sessionDefs) {

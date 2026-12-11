@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { CENTER_COLORS, font, radius, space, touch, useColors, withAlpha } from "../lib/theme";
+import { CENTER_COLORS, font, radius, space, touch, useColors, withAlpha, headingFont } from "../lib/theme";
 
 export function Screen({ children, scroll = true, testID }: { children: ReactNode; scroll?: boolean; testID?: string }) {
   const c = useColors();
@@ -32,12 +32,12 @@ export function Screen({ children, scroll = true, testID }: { children: ReactNod
 
 export function H1({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Text style={{ color: c.text, fontSize: font.xxl, fontWeight: "700" }}>{children}</Text>;
+  return <Text style={{ color: c.text, fontSize: font.xxl, fontFamily: headingFont, letterSpacing: -0.3 }}>{children}</Text>;
 }
 
 export function H2({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Text style={{ color: c.text, fontSize: font.lg, fontWeight: "700" }}>{children}</Text>;
+  return <Text style={{ color: c.text, fontSize: font.lg + 1, fontFamily: headingFont }}>{children}</Text>;
 }
 
 export function Body({ children, muted, style, testID }: { children: ReactNode; muted?: boolean; style?: object; testID?: string }) {

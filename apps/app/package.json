@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/fraunces": "^0.4.3",
     "@expo/ui": "~58.1.1",
     "@expo/vector-icons": "^15.1.1",
     "@padelcoach/api-client": "workspace:*",
