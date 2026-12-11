@@ -123,6 +123,19 @@ describe("planning agent", () => {
     expect((back!.startsAt as Date).toISOString()).toBe(new Date(start).toISOString());
   });
 
+  it("refuses a move that clashes with another lesson before showing any card", async () => {
+    const tomorrow = DateTime.now().setZone(ZONE).plus({ days: 1 });
+    let friday = tomorrow.plus({ days: 1 });
+    while (friday.weekday !== 5) friday = friday.plus({ days: 1 });
+    const { lessonId } = await lessonWith(students.Marie!.id, at(1, 15));
+    await lessonWith(students.Thomas!.id, at(Math.round(friday.startOf("day").diff(DateTime.now().setZone(ZONE).startOf("day"), "days").days), 15));
+    const r = await chat("Déplace le cours de Marie de demain à vendredi même heure");
+    expect(actionOf(r.message)).toBeUndefined();
+    expect(r.message.text).toMatch(/conflit/i);
+    const [l] = await t.sql`select starts_at from lessons where id = ${lessonId}`;
+    expect((l!.startsAt as Date).toISOString()).toBe(new Date(at(1, 15)).toISOString());
+  });
+
   it("asks a precise question when the student is unknown", async () => {
     const r = await chat("Déplace le cours de Zoé de demain à vendredi même heure");
     expect(actionOf(r.message)).toBeUndefined();

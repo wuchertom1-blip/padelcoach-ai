@@ -5,14 +5,15 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { I18nextProvider, useTranslation } from "react-i18next";
-import { useColorScheme } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Loading } from "../components/ui";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { i18n } from "../lib/i18n";
 import { Fraunces_600SemiBold } from "@expo-google-fonts/fraunces/600SemiBold";
 import { useFonts } from "expo-font";
-import { headingFont, useColors } from "../lib/theme";
+import { headingFont, loadThemePreference, useColors, useScheme } from "../lib/theme";
+
+void loadThemePreference();
 
 const DAY = 24 * 3_600_000;
 const queryClient = new QueryClient({
@@ -85,7 +86,7 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
+  const scheme = useScheme();
   const colors = useColors();
   const base = scheme === "light" ? DefaultTheme : DarkTheme;
   const navTheme = {

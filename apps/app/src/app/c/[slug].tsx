@@ -1,4 +1,4 @@
-import { formatEuros } from "@padelcoach/core";
+import { cancellationTerms, formatEuros } from "@padelcoach/core";
 import type { PublicCoachDto, StudentContact } from "@padelcoach/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Stack, router, useLocalSearchParams } from "expo-router";
@@ -329,7 +329,13 @@ export default function BookingPage() {
           ) : (
             <Body muted>{online ? t("booking.payRuleOnline") : t("booking.payRuleOnSite")}</Body>
           )}
-          <Body muted>{t("booking.cancelTerms", { hours: data.coach.cancelFreeHours })}</Body>
+          {choice && !cancellationTerms(choice.startsAt, new Date().toISOString(), data.coach.cancelFreeHours).free ? (
+            <Body testID="late-booking-warning" style={{ color: c.warning, fontWeight: "600" }}>
+              {t("booking.cancelTermsLate", { hours: data.coach.cancelFreeHours })}
+            </Body>
+          ) : (
+            <Body muted>{t("booking.cancelTerms", { hours: data.coach.cancelFreeHours })}</Body>
+          )}
           {formError ? <Body style={{ color: c.danger }}>{formError}</Body> : null}
           {book.error ? <ErrorView error={book.error} /> : null}
           <Button testID="confirm-booking" title={online ? t("booking.confirmPay") : t("booking.confirm")} onPress={submit} loading={book.isPending} />

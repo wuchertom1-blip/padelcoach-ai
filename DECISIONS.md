@@ -83,3 +83,6 @@ Choix pris sans validation explicite, comme demandé (« prends la décision la 
 | 2026-12-11 | Landing | Page statique sur GitHub Pages, activée par une variable de dépôt | Gratuit, sans serveur ; rien n'est publié sans l'accord de Tom. |
 | 2026-12-11 | Builds stores | EAS Build et EAS Submit (profils development, preview, production) | Outil officiel d'Expo ; pas besoin de Mac pour iOS. |
 | 2026-12-11 | Identité visuelle | Noir et blanc (clair et sombre), accent orange terre battue sur l'élément actif du menu ; titres en Fraunces (police libre incluse, pas de Google Fonts en ligne) ; icône balle au lieu des étincelles | Demande de Tom : un style padel, moins « app d'IA générique », puis sombre et blanc sans le vert. Contrastes texte ≥ 4,5:1. |
+| 2026-12-11 | Choix du thème | Par défaut l'app suit le système ; Réglages → Apparence : Auto / Clair / Sombre, gardé sur l'appareil | Demande de Tom. |
+| 2026-12-11 | Impayés | Seuls les cours déjà commencés (et les annulations tardives) sont dus | Un cours de demain n'est pas encore une dette. |
+| 2026-12-11 | Déplacement par l'IA | Le conflit (chevauchement ou trajet) est vérifié avant d'afficher la carte | Le coach ne valide jamais une action vouée à échouer. |

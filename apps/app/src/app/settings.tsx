@@ -4,8 +4,9 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { Body, Button, Card, Checkbox, ErrorView, Field, H2, Input, Loading, Row, Screen } from "../components/ui";
+import { Body, Button, Card, Checkbox, ErrorView, Field, H2, Input, Loading, Row, Screen, Segmented } from "../components/ui";
 import { useApi } from "../lib/auth";
+import { type ThemePreference, setThemePreference, useThemePreference } from "../lib/theme";
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
@@ -13,6 +14,7 @@ export default function SettingsScreen() {
   const qc = useQueryClient();
   const params = useLocalSearchParams<{ google?: string }>();
   const me = useQuery({ queryKey: ["me"], queryFn: api.me });
+  const theme = useThemePreference();
   const google = useQuery({ queryKey: ["google"], queryFn: api.googleStatus });
   const logs = useQuery({ queryKey: ["audit"], queryFn: api.auditLogs });
   const coach = me.data?.coaches[0];
@@ -63,6 +65,19 @@ export default function SettingsScreen() {
   if (me.isLoading) return <Loading />;
   return (
     <Screen testID="settings-screen">
+      <Card>
+        <H2>{t("settings.appearance")}</H2>
+        <Segmented<ThemePreference>
+          testID="theme-choice"
+          value={theme}
+          onChange={setThemePreference}
+          options={[
+            { value: "auto", label: t("settings.themeAuto") },
+            { value: "light", label: t("settings.themeLight") },
+            { value: "dark", label: t("settings.themeDark") },
+          ]}
+        />
+      </Card>
       <Card>
         <H2>{t("settings.google")}</H2>
         <Body muted>{t("settings.googleHelp")}</Body>

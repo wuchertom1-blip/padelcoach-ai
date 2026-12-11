@@ -320,8 +320,13 @@ describe("coach side", () => {
     const r = await book({ sessionTypeId: solo, centerId: clubSite, startsAt: at(15, "08:00"), student: student() });
     const past = new Date(Date.now() - 2 * 86_400_000);
     await t.sql`update lessons set starts_at = ${past.toISOString()}, ends_at = ${new Date(past.getTime() + 3_600_000).toISOString()} where id = ${r.body.lessonId}`;
+    const upcoming = await book({ sessionTypeId: solo, centerId: clubSite, startsAt: at(15, "10:00"), student: student("later") });
+    const tomorrow = new Date(Date.now() + 20 * 3_600_000);
+    await t.sql`update lessons set starts_at = ${tomorrow.toISOString()}, ends_at = ${new Date(tomorrow.getTime() + 3_600_000).toISOString()} where id = ${upcoming.body.lessonId}`;
     const due = await coach.call("GET", "/v1/payments/due");
     expect(due.body.some((d: { bookingId: string }) => d.bookingId === r.body.bookingId)).toBe(true);
+    // A lesson that has not happened yet is not owed.
+    expect(due.body.some((d: { bookingId: string }) => d.bookingId === upcoming.body.bookingId)).toBe(false);
 
     const att = await coach.call("PATCH", `/v1/bookings/${r.body.bookingId}`, { status: "attended" });
     expect(att.body.status).toBe("attended");

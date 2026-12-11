@@ -120,6 +120,33 @@ export function agendaRoutes(deps: Deps) {
     return c.json(lesson, 201);
   });
 
+  /** Would moving this lesson clash with another one (overlap or travel time)? Nothing is changed. */
+  r.post("/lessons/:id/check-move", async (c) => {
+    const input = await body(c, z.object({ startsAt: z.iso.datetime({ offset: true }) }));
+    const id = c.req.param("id");
+    return c.json(
+      await userDb(deps, c, async (tx) => {
+        const [before] = await tx`select * from lessons where id = ${id} and coach_id = ${c.get("coachId")}`;
+        if (!before) notFound("Cours");
+        const duration = (before.endsAt as Date).getTime() - (before.startsAt as Date).getTime();
+        const endsAt = new Date(Date.parse(input.startsAt) + duration).toISOString();
+        const data = await loadScheduling(tx, c.get("coachId"), input.startsAt, endsAt);
+        const conflicts = findLessonConflicts({ id, centerId: before.centerId as string, startsAt: input.startsAt, endsAt }, data.lessons, data.travelTimes, data.coach.defaultTravelMinutes);
+        if (conflicts.length === 0) return { conflicts: [] };
+        const rows = await tx`
+          select l.id, l.starts_at, l.ends_at, st.name as session_name, ce.name as center_name
+          from lessons l join session_types st on st.id = l.session_type_id join centers ce on ce.id = l.center_id
+          where l.id in ${tx(conflicts.map((x) => x.lessonId))}`;
+        return {
+          conflicts: conflicts.map((x) => {
+            const r = rows.find((row) => row.id === x.lessonId)!;
+            return { lessonId: x.lessonId, reason: x.reason, startsAt: r.startsAt, endsAt: r.endsAt, sessionName: r.sessionName, centerName: r.centerName };
+          }),
+        };
+      }),
+    );
+  });
+
   r.patch("/lessons/:id", async (c) => {
     const input = await body(c, lessonPatchSchema);
     const id = c.req.param("id");
