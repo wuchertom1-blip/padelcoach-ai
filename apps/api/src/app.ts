@@ -10,6 +10,7 @@ import { centerRoutes } from "./routes/centers.js";
 import { coachRoutes, meRoutes } from "./routes/coach.js";
 import { integrationRoutes, publicIntegrationRoutes } from "./routes/integrations.js";
 import { sessionTypeRoutes } from "./routes/session-types.js";
+import { studentRoutes } from "./routes/students.js";
 
 const PG_ERRORS: Record<string, [number, string]> = {
   "23P01": [409, "Conflit : ce créneau chevauche un autre cours"],
@@ -77,6 +78,7 @@ export function createApp(deps: Deps) {
   v1.route("/", availabilityRoutes(deps));
   v1.route("/", agendaRoutes(deps));
   v1.route("/", integrationRoutes(deps));
+  v1.route("/", studentRoutes(deps));
 
   app.route("/v1", v1);
   return app;

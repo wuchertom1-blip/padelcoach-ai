@@ -2,7 +2,9 @@
   "name": "padelcoach-ai",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
@@ -11,10 +13,11 @@
     "dev:app": "pnpm --filter @padelcoach/app start",
     "db:migrate": "pnpm --filter @padelcoach/api db:migrate",
     "db:seed": "pnpm --filter @padelcoach/api db:seed",
-    "e2e": "pnpm --filter @padelcoach/e2e test"
+    "e2e": "pnpm --filter @padelcoach/e2e test",
+    "build:web": "pnpm --filter @padelcoach/app build:web"
   },
   "devDependencies": {
     "turbo": "^2.11.14",
-    "typescript": "~5.9.3"
+    "typescript": "~6.0.3"
   }
 }

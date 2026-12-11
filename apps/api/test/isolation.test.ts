@@ -33,7 +33,7 @@ afterAll(() => t.close());
 
 describe("isolation between coaches (API)", () => {
   it("lists nothing of the other coach", async () => {
-    for (const path of ["/v1/centers", "/v1/session-types", "/v1/availability-rules", "/v1/travel-times"]) {
+    for (const path of ["/v1/centers", "/v1/session-types", "/v1/availability-rules", "/v1/travel-times", "/v1/students"]) {
       const r = await b.call("GET", path);
       expect(r.status, path).toBe(200);
       expect(r.body, path).toEqual([]);

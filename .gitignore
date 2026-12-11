@@ -11,3 +11,5 @@ coverage/
 playwright-report/
 test-results/
 .DS_Store
+apps/app/dist/
+apps/app/expo-env.d.ts
